@@ -1,0 +1,1 @@
+window.NEXO_API = 'PEGAR_AQUI_LA_URL';
