@@ -191,14 +191,14 @@ footer{background:var(--azul);color:rgba(255,255,255,.6);font-size:12px}
     </section>
 
     <section class="card">
-      <div class="card-head"><div class="card-num">4</div><div><div class="card-title">Soportes</div><div class="card-sub">Archivos PDF de hasta 30 MB. Por cada protocolo indique cuántas asesorías contiene y cuántas horas suman.</div></div></div>
+      <div class="card-head"><div class="card-num">4</div><div><div class="card-title">Soportes</div><div class="card-sub">Archivos PDF o Word de hasta 30 MB. Por cada protocolo indique cuántas asesorías contiene y cuántas horas suman.</div></div></div>
       <label>Informe semestral firmado <span class="req">*</span></label>
-      <div class="drop" data-cat="inf"><strong>Seleccionar PDF del informe</strong><span>el sistema leerá la nota, las horas y las asesorías</span><input type="file" accept="application/pdf" hidden></div>
+      <div class="drop" data-cat="inf"><strong>Seleccionar informe (PDF o Word)</strong><span>el sistema leerá la nota, las horas y las asesorías</span><input type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>
       <div class="lista-arch" id="listaInf"></div>
       <div class="lectura" id="lectura"></div>
 
       <label style="margin-top:20px">Protocolos de asesoría firmados <span class="req">*</span></label>
-      <div class="drop" data-cat="prot"><strong>Seleccionar PDF de protocolos</strong><span>uno o varios archivos</span><input type="file" accept="application/pdf" multiple hidden></div>
+      <div class="drop" data-cat="prot"><strong>Seleccionar protocolos (PDF o Word)</strong><span>uno o varios archivos</span><input type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></div>
       <div id="listaProt"></div>
     </section>
 
@@ -347,7 +347,7 @@ function aBase64(f) {
   });
 }
 function aceptable(f) {
-  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return f.name + ': solo PDF';
+  if (!/\.(pdf|docx?)$/i.test(f.name)) return f.name + ': solo PDF o Word (.doc, .docx)';
   if (f.size > MAX_MB * 1048576) return f.name + ': supera ' + MAX_MB + ' MB';
   return '';
 }
