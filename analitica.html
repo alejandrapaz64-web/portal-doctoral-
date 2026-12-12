@@ -170,6 +170,22 @@ td.chg{background:#FFF4C2!important}td.chg select,td.chg input{border-color:#E8B
 .cv-advb{display:grid;gap:10px;margin-top:10px}.cv-advb .drop{padding:14px}
 .cv-foot{margin-top:22px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#5D6B80}
 @media(max-width:640px){.cv-title{font-size:34px}.cv-panel{padding:24px}}
+nav.tabs .tsep{width:1px;background:var(--line);margin:6px 6px}
+nav.tabs .tlink{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:8px;font-weight:600;color:var(--mut);text-decoration:none}
+nav.tabs .tlink:hover{background:var(--bg);color:var(--az)}
+nav.tabs .tlink .ext{font-size:11px;opacity:.6}
+nav.tabs .tlink.off{color:#B5BECB;cursor:help}
+[data-drill]{cursor:pointer}
+.kpi[data-drill]{transition:box-shadow .15s,transform .15s}.kpi[data-drill]:hover{box-shadow:0 6px 18px rgba(0,32,96,.12);transform:translateY(-1px)}
+.kpi[data-drill] .l::after{content:' ›';color:var(--az3);font-weight:700}
+.bars .row[data-drill]:hover .lab{color:var(--az2);text-decoration:underline}
+.bars .row[data-drill]:hover .trk{outline:2px solid #CFE0F5}
+.cols .c[data-drill]:hover{filter:brightness(1.1)}
+circle[data-drill]:hover{stroke-width:24}
+.lgd{cursor:pointer;border-radius:6px;padding:2px 6px;margin-left:-6px}.lgd:hover{background:#EEF4FC}
+.dl{color:var(--az2);text-decoration:underline dotted;cursor:pointer}
+.pcard[data-drill]:hover{background:#F5F9FE;border-color:#9EC5EE}
+#drawer .pane.wide{width:min(1280px,100%)}
 </style>
 </head>
 <body>
@@ -254,7 +270,7 @@ function semestres(coh){const m=String(coh||'').match(/(\d{4})\s*-\s*([12])/);if
 
 function build(){
   if(!sheet('Estudiantes'))throw new Error('El archivo no tiene la hoja «Estudiantes». Usa la plantilla NEXO 360.');
-  ST.par={};rows('Parámetros').forEach(r=>ST.par[norm(g(r,'Parámetro'))]=g(r,'Valor'));
+  ST.par={};rows('Parámetros').forEach(r=>{let v=g(r,'Valor');const d=String(g(r,'Descripción')||'').trim();if((v===''||v==null)&&/^https?:\/\//i.test(d))v=d;ST.par[norm(g(r,'Parámetro'))]=v});
   const MIN=num(ST.par[norm('Nota mínima aprobatoria')])||3.5;ST.min=MIN;
   ST.dur=num(ST.par[norm('Duración nominal (semestres)')])||8;
   ST.plan=rows('Plan').map(r=>({o:num(g(r,'Orden'))||0,a:g(r,'Asignatura'),y:g(r,'Año'),c:g(r,'Componente'),cr:num(g(r,'Créditos'))||0})).sort((a,b)=>a.o-b.o);
@@ -344,19 +360,19 @@ function renderFilters(){
 function bars(items,{max,color='#378ADD',suffix='',fmt}={}){
   const m=max||Math.max(1,...items.map(i=>i.v));
   if(!items.length)return'<div class="empty">Sin datos para los filtros seleccionados</div>';
-  return '<div class="bars">'+items.map(i=>`<div class="row"><div class="lab" title="${esc(i.l)}">${esc(i.l)}</div>
-   <div class="trk" data-tip="${esc(i.tip||(i.l+': '+(fmt?fmt(i.v):i.v)+suffix))}">${i.parts?`<div class="stk" style="width:${i.v/m*100}%">${i.parts.map(p=>`<span style="width:${p.v/i.v*100}%;background:${p.c}"></span>`).join('')}</div>`:`<div class="fill" style="width:${i.v/m*100}%;background:${i.c||color}"></div>`}</div>
+  return '<div class="bars">'+items.map(i=>`<div class="row" ${i.d||''}><div class="lab" title="${esc(i.l)}">${esc(i.l)}</div>
+   <div class="trk" data-tip="${esc(i.tip||(i.l+': '+(fmt?fmt(i.v):i.v)+suffix))}${i.d?'<br><i>Clic para ver los estudiantes</i>':''}">${i.parts?`<div class="stk" style="width:${i.v/m*100}%">${i.parts.map(p=>`<span style="width:${p.v/i.v*100}%;background:${p.c}"></span>`).join('')}</div>`:`<div class="fill" style="width:${i.v/m*100}%;background:${i.c||color}"></div>`}</div>
    <div class="val">${fmt?fmt(i.v):i.v}${suffix}</div></div>`).join('')+'</div>';
 }
 function donut(items,center,sub){
   const T=items.reduce((a,b)=>a+b.v,0)||1;let acc=0;const R=52,C=2*Math.PI*R;
-  const segs=items.filter(i=>i.v).map(i=>{const len=i.v/T*C;const gap=items.filter(x=>x.v).length>1?2:0;const s=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${i.c}" stroke-width="20" stroke-dasharray="${Math.max(0,len-gap)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"><title>${esc(i.l)}: ${i.v} (${pct(i.v,T)}%)</title></circle>`;acc+=len;return s}).join('');
+  const segs=items.filter(i=>i.v).map(i=>{const len=i.v/T*C;const gap=items.filter(x=>x.v).length>1?2:0;const s=`<circle ${i.d||''} r="${R}" cx="70" cy="70" fill="none" stroke="${i.c}" stroke-width="20" stroke-dasharray="${Math.max(0,len-gap)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"><title>${esc(i.l)}: ${i.v} (${pct(i.v,T)}%)</title></circle>`;acc+=len;return s}).join('');
   return `<div class="donut"><svg width="140" height="140" viewBox="0 0 140 140" role="img">${segs}<text x="70" y="68" text-anchor="middle" font-size="26" font-weight="700" fill="#002060">${center}</text><text x="70" y="88" text-anchor="middle" font-size="11" fill="#5D6B80">${sub}</text></svg>
-  <div class="lg">${items.map(i=>`<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${i.c};margin-right:7px"></i>${esc(i.l)} · <b>${i.v}</b> <span class="muted">(${pct(i.v,T)}%)</span></div>`).join('')}</div></div>`;
+  <div class="lg">${items.map(i=>`<div ${i.d||''} class="${i.d?'lgd':''}"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${i.c};margin-right:7px"></i>${esc(i.l)} · <b>${i.v}</b> <span class="muted">(${pct(i.v,T)}%)</span></div>`).join('')}</div></div>`;
 }
 function columns(groups,keys){
   const m=Math.max(1,...groups.map(g=>keys.reduce((a,k)=>a+(g.d[k]||0),0)));
-  return `<div class="cols">${groups.map(gp=>{const t=keys.reduce((a,k)=>a+(gp.d[k]||0),0);return `<div class="c" data-tip="<b>Cohorte ${esc(gp.l)}</b> · ${t} estudiantes<br>${keys.map(k=>`${k}: ${gp.d[k]||0}`).join(' · ')}">${keys.filter(k=>gp.d[k]).map(k=>`<span style="height:${gp.d[k]/m*100}%;background:${COL[k]||'#378ADD'}"></span>`).join('')}</div>`}).join('')}</div>
+  return `<div class="cols">${groups.map(gp=>{const t=keys.reduce((a,k)=>a+(gp.d[k]||0),0);return `<div class="c" ${gp.dr||''} data-tip="<b>Cohorte ${esc(gp.l)}</b> · ${t} estudiantes<br>${keys.map(k=>`${k}: ${gp.d[k]||0}`).join(' · ')}${gp.dr?'<br><i>Clic para ver los estudiantes</i>':''}">${keys.filter(k=>gp.d[k]).map(k=>`<span style="height:${gp.d[k]/m*100}%;background:${COL[k]||'#378ADD'}"></span>`).join('')}</div>`}).join('')}</div>
   <div class="colx">${groups.map(gp=>`<div>${esc(gp.l)}</div>`).join('')}</div>
   <div class="legend">${keys.map(k=>`<span><i style="background:${COL[k]}"></i>${k}</span>`).join('')}</div>`;
 }
@@ -368,14 +384,20 @@ const pbar=v=>`<span class="pbar"><b style="width:${Math.round(v*100)}%"></b></s
 
 /* ================= vistas ================= */
 const TABS=[['resumen','Resumen'],['estudiantes','Estudiantes'],['notas','Notas'],['evaluaciones','Proyectos y evaluadores'],['tesis','Tesis y defensas'],['directores','Directores'],['alertas','Alertas'],['plan','Plan de estudios']];
+function enlaces(){const P=ST.par||{};return[
+  {i:'',t:'Plan oficial',p:'Enlace plan de estudios',u:P[norm('Enlace plan de estudios')]},
+  {i:'',t:'Cronograma',p:'Enlace cronograma',u:P[norm('Enlace cronograma')]},
+  {i:'',t:'EAI',p:'Enlace tablero EAI',u:P[norm('Enlace tablero EAI')]}].map(l=>({...l,u:/^https?:\/\//i.test(String(l.u||'').trim())?String(l.u).trim():''}))}
 function renderTabs(){
   const nAl=ST.est.filter(s=>s.alerts.some(a=>a.sev==='cr')).length;
-  $('#tabs').innerHTML=(ST.admin?[...TABS,['admin','⚙️ Administrar']]:TABS).map(([k,t])=>`<button data-t="${k}" class="${ST.tab===k?'act':''}">${t}${k==='alertas'&&nAl?`<span class="cnt">${nAl}</span>`:''}</button>`).join('');
+  $('#tabs').innerHTML=(ST.admin?[...TABS,['admin','Administrar']]:TABS).map(([k,t])=>`<button data-t="${k}" class="${ST.tab===k?'act':''}">${t}${k==='alertas'&&nAl?`<span class="cnt">${nAl}</span>`:''}</button>`).join('');
+  $('#tabs').insertAdjacentHTML('beforeend','<span class="tsep"></span>'+enlaces().filter(l=>l.p!=='Enlace plan de estudios').map(l=>l.u?`<a class="tlink" href="${esc(l.u)}" target="_blank" rel="noopener" title="Abrir ${esc(l.t)} en una pestaña nueva">${esc(l.t)} <span class="ext">↗</span></a>`:`<span class="tlink off" data-tip="Agrega el enlace en la hoja «Parámetros» · ${esc(l.p)}">${esc(l.t)}</span>`).join(''));
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ST.tab=b.dataset.t;render(false);window.scrollTo({top:0,behavior:'smooth'})});
 }
 function render(full=true){
   if(full)renderFilters();renderTabs();
   const L=filtered();$('#finfo').textContent=`${L.length} de ${ST.est.length} estudiantes`;
+  ST.dr={};ST.drn=0;
   $('#view').innerHTML=VIEWS[ST.tab](L);
   $('#view').querySelectorAll('[data-id]').forEach(el=>el.addEventListener('click',()=>ficha(el.dataset.id)));
   $('#view').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ST.sort={k,d:ST.sort.k===k?-ST.sort.d:1};render(false)});
@@ -392,40 +414,40 @@ resumen(L){
   const pr=L.filter(s=>s.prom!=null);const prom=pr.length?pr.reduce((a,s)=>a+s.prom,0)/pr.length:null;
   const crit=act.filter(s=>s.alerts.some(a=>a.sev==='cr')).length;
   const cohs={};L.forEach(s=>{const y=s.cohorte.slice(0,4)||'s.d.';(cohs[y]=cohs[y]||{})[s.estado]=(cohs[y][s.estado]||0)+1});
-  const groups=Object.keys(cohs).sort().map(k=>({l:k,d:cohs[k]}));
+  const groups=Object.keys(cohs).sort().map(k=>{const S=L.filter(s=>(s.cohorte.slice(0,4)||'s.d.')===k);return{l:k,d:cohs[k],dr:dk(`Cohorte ${k}`,['Activo','Graduado','Retirado'].map(e=>({l:e+'s',s:S.filter(s=>s.estado===e)})))}});
   const lin=sortObj(count(act,s=>s.linea||'Sin línea'));
   const ub=sortObj(count(act,s=>s.ubic||'Sin dato'));
-  const fun=HITOS.map(([k,t])=>({l:t,v:pct(act.filter(s=>s.hs[k]===2).length,act.length),tip:`${t}: ${act.filter(s=>s.hs[k]===2).length} de ${act.length} activos cumplen${act.filter(s=>s.hs[k]===1).length?` · ${act.filter(s=>s.hs[k]===1).length} en curso`:''}`}));
+  const fun=HITOS.map(([k,t])=>({l:t,d:dk(`Hito: ${t}`,[{l:'Pendiente',s:act.filter(s=>s.hs[k]===0),cls:'c-bad'},{l:'En curso',s:act.filter(s=>s.hs[k]===1),cls:'c-warn'},{l:'Cumplido',s:act.filter(s=>s.hs[k]===2),cls:'c-ok'}],{sub:'Estudiantes activos'}),v:pct(act.filter(s=>s.hs[k]===2).length,act.length),tip:`${t}: ${act.filter(s=>s.hs[k]===2).length} de ${act.length} activos cumplen${act.filter(s=>s.hs[k]===1).length?` · ${act.filter(s=>s.hs[k]===1).length} en curso`:''}`}));
   // lectura ejecutiva
   const ins=[];
   if(act.length){
     const perm=act.filter(s=>s.alerts.some(a=>a.cat==='Permanencia'));
     ins.push(`<b>${act.length}</b> estudiantes activos con un avance promedio del plan de <b>${Math.round(avg*100)}%</b>; ${act.filter(s=>s.avance>=1).length} ya culminaron las 18 asignaturas.`);
-    if(perm.length)ins.push(`<b>${perm.length}</b> activos presentan riesgo de permanencia (semestre de gracia, prórroga o más de ${ST.dur} semestres): priorizar plan de cierre con sus directores.`);
-    const pas=act.filter(s=>s.hs.pas<2&&(s.sems||0)>=5).length;if(pas)ins.push(`<b>${pas}</b> activos desde el 5.º semestre aún no finalizan la pasantía internacional: requisito crítico para la defensa.`);
-    const a1=act.filter(s=>s.hs.a1===2).length;ins.push(`Producción: <b>${pct(a1,act.length)}%</b> de los activos reporta el primer artículo y <b>${pct(act.filter(s=>s.hs.a2===2).length,act.length)}%</b> el segundo; insumo directo para el factor de investigación del CNA.`);
-    if(crit)ins.push(`<b>${crit}</b> estudiantes con alertas críticas. Revisa la pestaña <b>Alertas</b>.`);
+    if(perm.length)ins.push(`<b class="dl" ${dk('Riesgo de permanencia',[{l:'Activos con alerta de permanencia',s:perm}],{col:{h:'Alerta',f:s=>s.alerts.filter(a=>a.cat==='Permanencia').map(a=>esc(a.txt)).join('<br>')}})}>${perm.length}</b> activos presentan riesgo de permanencia (semestre de gracia, prórroga o más de ${ST.dur} semestres): priorizar plan de cierre con sus directores.`);
+    const pasL=act.filter(s=>s.hs.pas<2&&(s.sems||0)>=5),pas=pasL.length;if(pas)ins.push(`<b class="dl" ${dk('Pasantía internacional sin finalizar (desde 5.º semestre)',[{l:'En desarrollo',s:pasL.filter(s=>s.hs.pas===1),cls:'c-warn'},{l:'Pendiente',s:pasL.filter(s=>s.hs.pas===0),cls:'c-bad'}])}>${pas}</b> activos desde el 5.º semestre aún no finalizan la pasantía internacional: requisito crítico para la defensa.`);
+    const a1=act.filter(s=>s.hs.a1===2).length;ins.push(`Producción: <b class="dl" ${dk('Primer artículo',[{l:'Sin primer artículo reportado',s:act.filter(s=>s.hs.a1<2),cls:'c-bad'},{l:'Con primer artículo',s:act.filter(s=>s.hs.a1===2),cls:'c-ok'}])}>${pct(a1,act.length)}%</b> de los activos reporta el primer artículo y <b>${pct(act.filter(s=>s.hs.a2===2).length,act.length)}%</b> el segundo (<span class="dl" ${dk('Segundo artículo',[{l:'Sin segundo artículo',s:act.filter(s=>s.hs.a2<2),cls:'c-bad'},{l:'Con segundo artículo',s:act.filter(s=>s.hs.a2===2),cls:'c-ok'}])}>ver lista</span>); insumo directo para el factor de investigación del CNA.`);
+    if(crit)ins.push(`<b class="dl" ${dk('Alertas críticas',[{l:'Activos con alertas críticas',s:act.filter(s=>s.alerts.some(a=>a.sev==='cr'))}],{col:{h:'Alertas críticas',f:s=>s.alerts.filter(a=>a.sev==='cr').map(a=>esc(a.txt)).join('<br>')}})}>${crit}</b> estudiantes con alertas críticas. Revisa la pestaña <b>Alertas</b>.`);
   }
-  if(!ST.f.estado||ST.f.estado!=='Activo'){if(grad+ret)ins.push(`Histórico del programa: <b>${grad}</b> graduados y <b>${ret}</b> retirados; eficiencia terminal sobre casos cerrados: <b>${pct(grad,grad+ret)}%</b>.`)}
+  if(!ST.f.estado||ST.f.estado!=='Activo'){if(grad+ret)ins.push(`Histórico del programa: <b class="dl" ${dk('Graduados',[{l:'Graduados',s:all.filter(s=>s.estado==='Graduado')}],{col:{h:'Resultado tesis',f:s=>esc(g(s.h,'Resultado tesis')||'—')}})}>${grad}</b> graduados y <b class="dl" ${dk('Retirados',[{l:'Retirados',s:all.filter(s=>s.estado==='Retirado')}])}>${ret}</b> retirados; eficiencia terminal sobre casos cerrados: <b>${pct(grad,grad+ret)}%</b>.`)}
   return `<div class="kpis">
-   <div class="kpi dk"><div class="l">Estudiantes (filtro)</div><div class="v">${L.length}</div><div class="s">${ST.est.length} en la matriz</div></div>
-   <div class="kpi"><div class="l">Activos</div><div class="v">${cE.Activo||0}</div><div class="s">${pct(cE.Activo||0,L.length)}% del filtro</div></div>
-   <div class="kpi ok"><div class="l">Graduados</div><div class="v">${cE.Graduado||0}</div><div class="s">Eficiencia terminal ${pct(grad,grad+ret)}%</div></div>
-   <div class="kpi gr"><div class="l">Retirados</div><div class="v">${cE.Retirado||0}</div><div class="s">Deserción histórica ${pct(ret,all.length)}%</div></div>
-   <div class="kpi"><div class="l">Avance plan (activos)</div><div class="v">${Math.round(avg*100)}%</div><div class="s">${act.filter(s=>s.avance>=1).length} con plan completo</div></div>
-   <div class="kpi"><div class="l">Promedio académico</div><div class="v">${fmt1(prom)}</div><div class="s">Escala 0–5</div></div>
-   <div class="kpi bad"><div class="l">Alertas críticas</div><div class="v">${crit}</div><div class="s">Estudiantes activos</div></div>
+   <div class="kpi dk" ${dk('Estudiantes (filtro actual)',['Activo','Graduado','Retirado'].map(e=>({l:e+'s',s:L.filter(s=>s.estado===e)})))}><div class="l">Estudiantes (filtro)</div><div class="v">${L.length}</div><div class="s">${ST.est.length} en la matriz</div></div>
+   <div class="kpi" ${dk('Estudiantes activos',[{l:'Activos',s:L.filter(s=>s.estado==='Activo')}])}><div class="l">Activos</div><div class="v">${cE.Activo||0}</div><div class="s">${pct(cE.Activo||0,L.length)}% del filtro</div></div>
+   <div class="kpi ok" ${dk('Graduados',[{l:'Graduados',s:L.filter(s=>s.estado==='Graduado')}],{col:{h:'Resultado tesis',f:s=>esc(g(s.h,'Resultado tesis')||'—')}})}><div class="l">Graduados</div><div class="v">${cE.Graduado||0}</div><div class="s">Eficiencia terminal ${pct(grad,grad+ret)}%</div></div>
+   <div class="kpi gr" ${dk('Retirados',[{l:'Retirados',s:L.filter(s=>s.estado==='Retirado')}])}><div class="l">Retirados</div><div class="v">${cE.Retirado||0}</div><div class="s">Deserción histórica ${pct(ret,all.length)}%</div></div>
+   <div class="kpi" ${dk('Avance del plan de estudios (activos)',[{l:'Plan en curso',s:act.filter(s=>s.avance<1),cls:'c-warn'},{l:'Plan completo (18/18)',s:act.filter(s=>s.avance>=1),cls:'c-ok'}],{col:{h:'Asignaturas',f:s=>`${s.aprob}/18${s.ed.length?` · ${s.ed.length} ED`:''}`}})}><div class="l">Avance plan (activos)</div><div class="v">${Math.round(avg*100)}%</div><div class="s">${act.filter(s=>s.avance>=1).length} con plan completo</div></div>
+   <div class="kpi" ${dk('Promedio académico',[{l:'Promedio menor a 4,0',s:pr.filter(s=>s.prom<4),cls:'c-warn'},{l:'Promedio 4,0 – 4,49',s:pr.filter(s=>s.prom>=4&&s.prom<4.5)},{l:'Promedio 4,5 o más',s:pr.filter(s=>s.prom>=4.5),cls:'c-ok'}],{col:{h:'Promedio',f:s=>`<b>${fmt1(s.prom)}</b>`}})}><div class="l">Promedio académico</div><div class="v">${fmt1(prom)}</div><div class="s">Escala 0–5</div></div>
+   <div class="kpi bad" ${dk('Alertas críticas',[{l:'Activos con alertas críticas',s:act.filter(s=>s.alerts.some(a=>a.sev==='cr'))}],{col:{h:'Alertas críticas',f:s=>s.alerts.filter(a=>a.sev==='cr').map(a=>esc(a.txt)).join('<br>')}})}><div class="l">Alertas críticas</div><div class="v">${crit}</div><div class="s">Estudiantes activos</div></div>
   </div>
   ${ins.length?`<div class="insight"><h3>Lectura ejecutiva</h3><ul>${ins.map(i=>`<li>${i}</li>`).join('')}</ul></div>`:''}
   <div class="grid g3">
-   <div class="card"><h3>Estado de los estudiantes</h3>${donut(['Activo','Graduado','Retirado'].map(k=>({l:k,v:cE[k]||0,c:COL[k]})),L.length,'estudiantes')}</div>
+   <div class="card"><h3>Estado de los estudiantes</h3>${donut(['Activo','Graduado','Retirado'].map(k=>({l:k,v:cE[k]||0,c:COL[k],d:dk(`Estado: ${k}`,[{l:k+'s',s:L.filter(s=>s.estado===k)}])})),L.length,'estudiantes')}</div>
    <div class="card" style="grid-column:span 2"><h3>Estudiantes por cohorte de admisión</h3>${columns(groups,['Activo','Graduado','Retirado'].filter(k=>L.some(s=>s.estado===k)))}</div>
   </div>
   <div class="grid g2" style="margin-top:14px">
    <div class="card"><h3>Trayectoria doctoral <small>% de activos que cumplen cada hito</small></h3>${bars(fun,{max:100,suffix:'%'})}</div>
    <div class="grid">
-     <div class="card"><h3>Activos por línea de investigación</h3>${bars(lin.map(([l,v])=>({l,v})))}</div>
-     <div class="card"><h3>Activos por ubicación en el programa</h3>${bars(ub.map(([l,v])=>({l,v,c:/gracia|pr[oó]rroga|m[aá]s de/i.test(l)?'#BA7517':'#185FA5'})))}</div>
+     <div class="card"><h3>Activos por línea de investigación</h3>${bars(lin.map(([l,v])=>({l,v,d:dk(`Línea: ${l}`,[{l:'Activos',s:act.filter(s=>(s.linea||'Sin línea')===l)}])})))}</div>
+     <div class="card"><h3>Activos por ubicación en el programa</h3>${bars(ub.map(([l,v])=>({l,v,d:dk(`Ubicación: ${l}`,[{l:'Activos',s:act.filter(s=>(s.ubic||'Sin dato')===l)}]),c:/gracia|pr[oó]rroga|m[aá]s de/i.test(l)?'#BA7517':'#185FA5'})))}</div>
    </div>
   </div>`;
 },
@@ -435,7 +457,7 @@ estudiantes(L){
   const R=[...L].sort((a,b)=>{const x=val[k](a),y=val[k](b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'es'))*d});
   const th=(key,t)=>`<th class="s" data-k="${key}">${t}${k===key?(d>0?' ▲':' ▼'):''}</th>`;
   return `<div class="card"><h3>Estudiantes <small>Haz clic en un estudiante para ver su ficha 360°</small>
-   <button class="btn sec" style="float:right;padding:6px 12px" onclick="exportCSV()">⬇ Exportar CSV</button></h3>
+   <button class="btn sec" style="float:right;padding:6px 12px" onclick="exportCSV()">Exportar CSV</button></h3>
   <div class="tbl"><table><thead><tr>${th('nombre','Estudiante')}${th('estado','Estado')}${th('cohorte','Cohorte')}${th('ubic','Ubicación')}${th('linea','Línea')}${th('dir','Director')}${th('avance','Avance plan')}${th('prom','Prom.')}${th('hitos','Hitos')}${th('al','Alertas')}</tr></thead><tbody>
   ${R.map(s=>`<tr class="clk" data-id="${esc(s.id)}"><td><b>${esc(s.nombre)}</b><div class="small muted">ID ${esc(s.id)}</div></td><td>${chipE(s.estado)}</td><td>${esc(s.cohorte)}</td><td>${esc(s.ubic||'—')}${s.sems?`<div class="small muted">${esc(s.sem)}</div>`:''}</td>
    <td class="small">${esc(s.linea||'—')}</td><td class="small">${esc(s.dir||'—')}${s.cod?`<div class="muted">Cod.: ${esc(s.cod)}</div>`:''}</td><td style="white-space:nowrap">${pbar(s.avance)}</td><td>${fmt1(s.prom)}</td><td style="white-space:nowrap">${mini(s)} <span class="small muted">${s.hdone}/10</span></td>
@@ -451,11 +473,11 @@ notas(L){
   return `<div class="grid g4" style="margin-bottom:14px">
    <div class="kpi"><div class="l">Registros de notas</div><div class="v">${S.reduce((a,s)=>a+s.notas.length,0)}</div><div class="s">${S.length} estudiantes</div></div>
    <div class="kpi"><div class="l">Promedio general</div><div class="v">${fmt1((()=>{const v=S.filter(s=>s.prom!=null);return v.length?v.reduce((a,s)=>a+s.prom,0)/v.length:null})())}</div><div class="s">Nota mínima aprobatoria ${String(ST.min).replace('.',',')}</div></div>
-   <div class="kpi bad"><div class="l">Notas bajo el mínimo</div><div class="v">${S.reduce((a,s)=>a+s.perdidas.length,0)}</div><div class="s">${S.filter(s=>s.perdidas.length).length} estudiantes</div></div>
-   <div class="kpi"><div class="l">En desarrollo (ED)</div><div class="v">${S.reduce((a,s)=>a+s.ed.length,0)}</div><div class="s">${S.filter(s=>s.ed.length).length} estudiantes</div></div>
+   <div class="kpi bad" ${dk('Notas bajo el mínimo',[{l:'Estudiantes',s:S.filter(s=>s.perdidas.length)}],{col:{h:'Asignaturas',f:s=>s.perdidas.map(a=>`${esc(a)} (${fmt1(s.best[a].n)})`).join('<br>')}})}><div class="l">Notas bajo el mínimo</div><div class="v">${S.reduce((a,s)=>a+s.perdidas.length,0)}</div><div class="s">${S.filter(s=>s.perdidas.length).length} estudiantes</div></div>
+   <div class="kpi" ${dk('Asignaturas en desarrollo (ED)',[{l:'Estudiantes',s:S.filter(s=>s.ed.length)}],{col:{h:'Asignaturas en curso',f:s=>s.ed.map(esc).join('<br>')}})}><div class="l">En desarrollo (ED)</div><div class="v">${S.reduce((a,s)=>a+s.ed.length,0)}</div><div class="s">${S.filter(s=>s.ed.length).length} estudiantes</div></div>
   </div>
   <div class="card"><h3>Mapa de calificaciones <small>mejor nota por asignatura · clic en el nombre para ver la ficha</small></h3>
-   <div class="tbl" style="max-height:620px"><table class="hm"><thead><tr><th class="n0">Estudiante</th>${P.map(p=>`<th class="v" title="${esc(p.a)} · ${p.y} · ${p.cr} créditos">${esc(SHORT[p.a]||p.a)}</th>`).join('')}<th class="v">Avance</th></tr></thead><tbody>
+   <div class="tbl" style="max-height:620px"><table class="hm"><thead><tr><th class="n0">Estudiante</th>${P.map(p=>`<th class="v" ${drillAsig(p.a,S)} title="${esc(p.a)} · ${p.y} · ${p.cr} créditos · clic para ver detalle" style="cursor:pointer">${esc(SHORT[p.a]||p.a)}</th>`).join('')}<th class="v">Avance</th></tr></thead><tbody>
    ${S.map(s=>`<tr><td class="n" data-id="${esc(s.id)}" title="${esc(s.nombre)}">${esc(s.nombre)}</td>${P.map(p=>{const c=s.best[p.a];const[k,t]=cls(c);return `<td class="${k}" data-tip="<b>${esc(s.nombre)}</b><br>${esc(p.a)}<br>${c?(c.n!=null?'Nota '+fmt1(c.n):(norm(c.raw)==='ed'?'En desarrollo (ED)':esc(c.raw)))+' · '+esc(c.per):'Sin registro'}">${t}</td>`}).join('')}<td class="${s.avance>=1?'q5':'q1'}">${Math.round(s.avance*100)}%</td></tr>`).join('')}
    <tr><td class="n"><b>Promedio</b></td>${avgA.map(v=>`<td style="background:#fff;font-weight:700">${fmt1(v)}</td>`).join('')}<td></td></tr>
    <tr><td class="n"><b>Aprobaron</b></td>${cov.map(v=>`<td style="background:#fff" class="small">${v}</td>`).join('')}<td></td></tr>
@@ -475,9 +497,9 @@ evaluaciones(L){
   const chipR=v=>v?`<span class="chip ${/aprob|sobresal|recib/i.test(v)?'c-ok':/ajust|sufic|recomend/i.test(v)?'c-warn':/reprob|insuf/i.test(v)?'c-bad':'c-mut'}">${esc(v)}</span>`:'<span class="muted">—</span>';
   const nm=r=>`<b>${esc(g(r,'Nombre'))}</b>`;
   return `<div class="grid g3">
-   <div class="card"><h3>Estado del proyecto doctoral <small>activos</small></h3>${bars(pst.map(([l,v])=>({l,v,c:rc(l)})))}</div>
-   <div class="card"><h3>Resultados de disertación</h3>${bars(res.map(([l,v])=>({l,v,c:rc(l)})))}</div>
-   <div class="card"><h3>Aval de ética</h3>${bars(et.map(([l,v])=>({l,v,c:/aprob/i.test(l)?'#639922':/tr[aá]mite/i.test(l)?'#378ADD':'#BA7517'})))}</div>
+   <div class="card"><h3>Estado del proyecto doctoral <small>activos</small></h3>${bars(pst.map(([l,v])=>({l,v,c:rc(l),d:dk(`Proyecto doctoral: ${l}`,[{l:'Activos',s:L.filter(s=>s.estado==='Activo'&&(g(s.h,'Proyecto')||'Sin registro')===l)}],{col:{h:'Calificación',f:s=>esc(g(s.h,'Calificación proyecto')||'—')}})})))}</div>
+   <div class="card"><h3>Resultados de disertación</h3>${bars(res.map(([l,v])=>({l,v,c:rc(l),d:dk(`Disertación: ${l}`,[{l:'Estudiantes',s:ids2s(D.filter(r=>(g(r,'Resultado')||'Sin resultado')===l).map(r=>sid(g(r,'ID'))))}],{col:{h:'Fecha · Evaluadores',f:s=>s.D?`${fdate(g(s.D,'Fecha disertación'))}<br>${esc(g(s.D,'Evaluador 1'))}<br>${esc(g(s.D,'Evaluador 2'))}`:'—'}})})))}</div>
+   <div class="card"><h3>Aval de ética</h3>${bars(et.map(([l,v])=>({l,v,d:dk(`Aval de ética: ${l}`,[{l:'Estudiantes',s:L.filter(s=>(s.E||g(s.h,'Aval ética'))&&(g(s.h,'Aval ética')||'Sin registro')===l)}],{col:{h:'Proceso',f:s=>s.E?esc(g(s.E,'Proceso')||g(s.E,'Respuesta facultad')||'—'):'—'}}),c:/aprob/i.test(l)?'#639922':/tr[aá]mite/i.test(l)?'#378ADD':'#BA7517'})))}</div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Evaluación del proyecto doctoral <small>${P.length} registros</small></h3><div class="tbl" style="max-height:420px"><table><thead><tr><th>Estudiante</th><th>Entrega</th><th>Evaluador 1</th><th>Resultado 1</th><th>Evaluador 2</th><th>Resultado 2</th><th>Disertación</th></tr></thead><tbody>
    ${P.map(r=>`<tr class="clk" data-id="${esc(sid(g(r,'ID')))}"><td>${nm(r)}</td><td class="small">${fdate(g(r,'Fecha entrega'))}</td><td class="small">${esc(g(r,'Evaluador 1'))}</td><td>${chipR(g(r,'Resultado 1'))}</td><td class="small">${esc(g(r,'Evaluador 2'))}</td><td>${chipR(g(r,'Resultado 2'))}</td><td>${chipR(g(r,'Resultado disertación'))}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin registros</td></tr>'}</tbody></table></div></div>
@@ -496,10 +518,10 @@ tesis(L){
   const act=L.filter(s=>s.estado==='Activo');
   const pipe=[['Tesis entregada',act.filter(s=>s.hs.tes===2).length],['Evaluaciones recibidas',act.filter(s=>SI(g(s.h,'Evaluaciones tesis recibidas'))).length],['Defensa realizada',act.filter(s=>s.hs.def===2).length]];
   const jur=k=>r=>{const n=g(r,'Jurado '+k);if(!n)return'<td class="muted">—</td>';const p=toDate(g(r,'Plazo jurado '+k)),res=g(r,'Resultado '+k),venc=p&&p<today&&!res;
-    return `<td class="small"><b>${esc(n)}</b><div class="muted">${esc(g(r,'Calificación '+k))}${g(r,'Calificación '+k)?' · ':''}${res?esc(res):(venc?'<span style="color:#B42F2E;font-weight:600">⚠ plazo vencido</span>':'plazo '+fdate(g(r,'Plazo jurado '+k)))}</div></td>`};
+    return `<td class="small"><b>${esc(n)}</b><div class="muted">${esc(g(r,'Calificación '+k))}${g(r,'Calificación '+k)?' · ':''}${res?esc(res):(venc?'<span style="color:#B42F2E;font-weight:600">Plazo vencido</span>':'plazo '+fdate(g(r,'Plazo jurado '+k)))}</div></td>`};
   return `<div class="grid g3">
-   <div class="card"><h3>Embudo de cierre <small>activos</small></h3>${bars(pipe.map(([l,v])=>({l,v})),{max:Math.max(1,act.length)})}<div class="small muted">Base: ${act.length} activos</div></div>
-   <div class="card"><h3>Menciones obtenidas</h3>${bars(men.map(([l,v])=>({l,v,c:'#002060'})))}</div>
+   <div class="card"><h3>Embudo de cierre <small>activos</small></h3>${bars(pipe.map(([l,v],i)=>{const f=[s=>s.hs.tes===2,s=>SI(g(s.h,'Evaluaciones tesis recibidas')),s=>s.hs.def===2][i];return{l,v,d:dk(l,[{l:'Pendiente',s:act.filter(s=>!f(s)),cls:'c-bad'},{l:'Cumplido',s:act.filter(f),cls:'c-ok'}],{sub:'Estudiantes activos'})}}),{max:Math.max(1,act.length)})}<div class="small muted">Base: ${act.length} activos</div></div>
+   <div class="card"><h3>Menciones obtenidas</h3>${bars(men.map(([l,v])=>({l,v,c:'#002060',d:dk(`Mención: ${l}`,[{l:'Estudiantes',s:L.filter(s=>g(s.h,'Resultado tesis')===l)}])})))}</div>
    <div class="card"><h3>Escala de calificación de la tesis <small>PEP · art. 55</small></h3>
     <table><tbody><tr><td>Reprobada</td><td>menor de 3,8</td></tr><tr><td>Aprobada</td><td>3,8 a 4,5</td></tr><tr><td>Cum laude</td><td>4,6 a 4,7</td></tr><tr><td>Magna cum laude</td><td>4,8 a 4,9</td></tr><tr><td>Summa cum laude</td><td>5,0</td></tr></tbody></table>
     <div class="small muted" style="margin-top:8px">Calificaciones de 4,8 o superiores requieren justificación escrita del jurado (Lineamientos del programa).</div></div>
@@ -516,9 +538,9 @@ directores(L){
   const td=sortObj(count(act,s=>s.tdir||'Sin dato'));const tc=sortObj(count(act,s=>s.cod?(s.tcod||'Sin dato'):'Sin codirector'));
   const C={'Interno - Facultad':'#002060','Interno - Universidad':'#185FA5','Interno - Cátedra':'#378ADD','Externo':'#9EC5EE','Sin codirector':'#C9D2DE','Sin dato':'#E1E6EE','No aplica':'#C9D2DE'};
   return `<div class="grid g3">
-   <div class="card"><h3>Carga de dirección <small>activos por director/codirector</small></h3>${bars(D.filter(d=>d.act).slice(0,14).map(d=>({l:d.n,v:d.act,tip:`${d.n}: ${d.act} activos · ${d.dir} como director · ${d.cod} como codirector`})))}</div>
-   <div class="card"><h3>Vinculación del director <small>activos</small></h3>${donut(td.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4'})),act.length,'activos')}</div>
-   <div class="card"><h3>Codirección <small>activos</small></h3>${donut(tc.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4'})),act.filter(s=>s.cod).length,'con codirector')}</div>
+   <div class="card"><h3>Carga de dirección <small>activos por director/codirector</small></h3>${bars(D.filter(d=>d.act).slice(0,14).map(d=>({l:d.n,v:d.act,d:dk(`Director(a): ${d.n}`,[{l:'Activos',s:d.est.filter(s=>s.estado==='Activo'),cls:'c-act'},{l:'Graduados',s:d.est.filter(s=>s.estado==='Graduado')},{l:'Retirados',s:d.est.filter(s=>s.estado==='Retirado')}],{col:{h:'Rol',f:s=>norm(s.dir)===norm(d.n)?'Director':'Codirector'}}),tip:`${d.n}: ${d.act} activos · ${d.dir} como director · ${d.cod} como codirector`})))}</div>
+   <div class="card"><h3>Vinculación del director <small>activos</small></h3>${donut(td.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Director ${l}`,[{l:'Activos',s:act.filter(s=>(s.tdir||'Sin dato')===l)}])})),act.length,'activos')}</div>
+   <div class="card"><h3>Codirección <small>activos</small></h3>${donut(tc.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Codirección: ${l}`,[{l:'Activos',s:act.filter(s=>(s.cod?(s.tcod||'Sin dato'):'Sin codirector')===l)}],{col:{h:'Codirector',f:s=>esc(s.cod||'—')}})})),act.filter(s=>s.cod).length,'con codirector')}</div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Directores y codirectores <small>${D.length} personas</small></h3><div class="tbl"><table><thead><tr><th>Nombre</th><th>Vinculación</th><th>Director</th><th>Codirector</th><th>Activos</th><th>Graduados</th><th>Líneas</th><th>Estudiantes</th></tr></thead><tbody>
    ${D.map(d=>`<tr><td><b>${esc(d.n)}</b></td><td class="small">${esc(d.tipo||'—')}</td><td>${d.dir}</td><td>${d.cod}</td><td>${d.act}</td><td>${d.gra}</td><td class="small">${[...d.lin].map(esc).join('<br>')||'—'}</td><td class="small">${d.est.map(s=>`<a href="javascript:void 0" data-id="${esc(s.id)}">${esc(s.nombre)}</a>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -531,30 +553,30 @@ alertas(L){
   const cats=sortObj(count(all,a=>a.cat));
   const order={cr:0,al2:1,md:2,dt:3};
   const S=[...act].sort((a,b)=>Math.min(...a.alerts.map(x=>order[x.sev]))-Math.min(...b.alerts.map(x=>order[x.sev]))||b.alerts.length-a.alerts.length);
-  return `<div class="kpis">${Object.entries(SEV).map(([k,[t,c]])=>`<div class="kpi ${k==='cr'?'bad':k==='dt'?'gr':''}" style="${k==='al2'?'border-top-color:#BA7517':''}"><div class="l"><span class="sev ${c}" style="display:inline-flex;width:16px;height:16px;font-size:10px;vertical-align:-3px;margin-right:5px">${k==='cr'?'!':k==='al2'?'▲':k==='md'?'i':'·'}</span>${t}</div><div class="v">${bySev(k)}</div><div class="s">${new Set(all.filter(a=>a.sev===k).map(a=>a.s.id)).size} estudiantes</div></div>`).join('')}</div>
+  return `<div class="kpis">${Object.entries(SEV).map(([k,[t,c]])=>`<div ${dk(`Alertas: ${t}`,[{l:'Estudiantes',s:act.filter(s=>s.alerts.some(a=>a.sev===k))}],{col:{h:'Alertas',f:s=>s.alerts.filter(a=>a.sev===k).map(a=>esc(a.txt)).join('<br>')}})} class="kpi ${k==='cr'?'bad':k==='dt'?'gr':''}" style="${k==='al2'?'border-top-color:#BA7517':''}"><div class="l"><span class="sev ${c}" style="display:inline-flex;width:16px;height:16px;font-size:10px;vertical-align:-3px;margin-right:5px">${k==='cr'?'!':k==='al2'?'▲':k==='md'?'i':'·'}</span>${t}</div><div class="v">${bySev(k)}</div><div class="s">${new Set(all.filter(a=>a.sev===k).map(a=>a.s.id)).size} estudiantes</div></div>`).join('')}</div>
   <div class="grid g3">
-   <div class="card"><h3>Alertas por tipo</h3>${bars(cats.map(([l,v])=>({l,v,c:'#185FA5'})))}
+   <div class="card"><h3>Alertas por tipo</h3>${bars(cats.map(([l,v])=>({l,v,c:'#185FA5',d:dk(`Alertas de ${l}`,[{l:'Estudiantes',s:act.filter(s=>s.alerts.some(a=>a.cat===l))}],{col:{h:'Detalle',f:s=>s.alerts.filter(a=>a.cat===l).map(a=>esc(a.txt)).join('<br>')}})})))}
     <div class="small muted" style="margin-top:12px;line-height:1.5">Reglas: permanencia &gt; ${ST.dur} semestres, prórroga o semestre de gracia; sin director; proyecto no entregado desde el 4.º semestre; notas bajo ${String(ST.min).replace('.',',')}; pasantía sin finalizar desde el 5.º; sin artículo desde el 6.º; plazos de evaluadores vencidos; datos incompletos. Solo estudiantes activos.</div></div>
    <div class="card" style="grid-column:span 2"><h3>Estudiantes con alertas <small>${S.length} · ordenados por severidad</small></h3>
     <div style="max-height:620px;overflow:auto">${S.map(s=>`<div class="al"><div style="flex:1"><a href="javascript:void 0" data-id="${esc(s.id)}"><b>${esc(s.nombre)}</b></a> <span class="small muted">· ${esc(s.cohorte)} · ${esc(s.ubic||'')} · Dir.: ${esc(s.dir||'—')}</span>
-     ${s.alerts.sort((a,b)=>order[a.sev]-order[b.sev]).map(a=>`<div class="small" style="margin-top:5px;display:flex;gap:7px;align-items:center"><span class="sev ${SEV[a.sev][1]}" style="width:18px;height:18px;font-size:10px">${a.sev==='cr'?'!':a.sev==='al2'?'▲':a.sev==='md'?'i':'·'}</span><b>${SEV[a.sev][0]}</b> · ${esc(a.cat)}: ${esc(a.txt)}</div>`).join('')}</div></div>`).join('')||'<div class="empty">Sin alertas para los filtros seleccionados 🎉</div>'}</div></div>
+     ${s.alerts.sort((a,b)=>order[a.sev]-order[b.sev]).map(a=>`<div class="small" style="margin-top:5px;display:flex;gap:7px;align-items:center"><span class="sev ${SEV[a.sev][1]}" style="width:18px;height:18px;font-size:10px">${a.sev==='cr'?'!':a.sev==='al2'?'▲':a.sev==='md'?'i':'·'}</span><b>${SEV[a.sev][0]}</b> · ${esc(a.cat)}: ${esc(a.txt)}</div>`).join('')}</div></div>`).join('')||'<div class="empty">Sin alertas para los filtros seleccionados </div>'}</div></div>
   </div>`;
 },
 plan(L){
   const act=L.filter(s=>s.estado==='Activo');const P=ST.plan;
   const years=[...new Set(P.map(p=>p.y))];
-  const lc=ST.par[norm('Enlace cronograma')],le=ST.par[norm('Enlace tablero EAI')];
+
   const tot=P.reduce((a,p)=>a+p.cr,0);
   return `<div class="grid g4" style="margin-bottom:14px">
    <div class="kpi dk"><div class="l">Créditos del plan</div><div class="v">${tot}</div><div class="s">${P.length} asignaturas</div></div>
    <div class="kpi"><div class="l">Fundamentación</div><div class="v">${P.filter(p=>/fundam/i.test(p.c)).reduce((a,p)=>a+p.cr,0)}</div><div class="s">créditos</div></div>
    <div class="kpi"><div class="l">Formación investigativa</div><div class="v">${P.filter(p=>/invest/i.test(p.c)).reduce((a,p)=>a+p.cr,0)}</div><div class="s">créditos</div></div>
-   <div class="kpi"><div class="l">Recursos</div><div class="s" style="margin-top:8px;line-height:1.9">${lc?`<a href="${esc(lc)}" target="_blank" rel="noopener">📅 Cronograma académico</a>`:'<span class="muted">📅 Cronograma: agrega el enlace en «Parámetros»</span>'}<br>${le?`<a href="${esc(le)}" target="_blank" rel="noopener">📊 Tablero EAI 2021–2025</a>`:'<span class="muted">📊 Tablero EAI: agrega el enlace en «Parámetros»</span>'}</div></div>
+   <div class="kpi"><div class="l">Plan oficial</div>${(()=>{const l=enlaces().find(x=>x.p==='Enlace plan de estudios');return l.u?`<div class="s" style="margin:8px 0 10px;line-height:1.5">Plan de estudios publicado en la página de la Universidad.</div><a class="btn" style="display:inline-block;text-decoration:none;padding:8px 14px" href="${esc(l.u)}" target="_blank" rel="noopener">Ver plan oficial ↗</a>`:'<div class="s muted" style="margin-top:8px;line-height:1.5">Agrega el enlace en la hoja «Parámetros» (fila «Enlace plan de estudios»).</div>'})()}</div>
   </div>
   <div class="grid" style="grid-template-columns:repeat(${years.length},minmax(0,1fr))">${years.map(y=>`<div class="card"><h3>${esc(y)} <small>${P.filter(p=>p.y===y).reduce((a,p)=>a+p.cr,0)} créditos</small></h3>
-   ${P.filter(p=>p.y===y).map(p=>{const n=act.filter(s=>s.best[p.a]&&s.best[p.a].n!=null&&s.best[p.a].n>=ST.min).length,ne=act.filter(s=>s.ed.includes(p.a)).length;return `<div style="border:1px solid var(--line);border-left:4px solid ${/fundam/i.test(p.c)?'#9EC5EE':'#185FA5'};border-radius:8px;padding:8px 10px;margin-bottom:8px">
+   ${P.filter(p=>p.y===y).map(p=>{const n=act.filter(s=>s.best[p.a]&&s.best[p.a].n!=null&&s.best[p.a].n>=ST.min).length,ne=act.filter(s=>s.ed.includes(p.a)).length;return `<div class="pcard" ${drillAsig(p.a,L)} style="border:1px solid var(--line);border-left:4px solid ${/fundam/i.test(p.c)?'#9EC5EE':'#185FA5'};border-radius:8px;padding:8px 10px;margin-bottom:8px">
     <div style="font-weight:600;font-size:13px">${esc(p.a)}</div><div class="small muted">${esc(p.c)} · ${p.cr} créditos</div>
-    <div class="small" style="margin-top:5px" data-tip="${n} de ${act.length} activos la aprobaron${ne?` · ${ne} la cursan (ED)`:''}">${pbar(act.length?n/act.length:0)} <span class="muted">aprobada${ne?` · ${ne} en desarrollo`:''}</span></div></div>`}).join('')}</div>`).join('')}</div>
+    <div class="small" style="margin-top:5px" data-tip="${n} de ${act.length} activos la aprobaron${ne?` · ${ne} la cursan (ED)`:''}<br><i>Clic para ver quién la ha cursado y quién no</i>">${pbar(act.length?n/act.length:0)} <span class="muted">aprobada${ne?` · ${ne} en desarrollo`:''}</span></div></div>`}).join('')}</div>`).join('')}</div>
   <div class="legend"><span><i style="background:#9EC5EE"></i>Fundamentación</span><span><i style="background:#185FA5"></i>Formación investigativa</span><span>Barra: % de estudiantes activos (según filtros) que aprobaron la asignatura</span></div>`;
 }
 };
@@ -562,14 +584,14 @@ function alChips(s){if(!s.alerts.length)return'<span class="muted small">—</sp
   return `<span data-tip="${esc(s.alerts.map(a=>a.txt).join('<br>'))}">${c?`<span class="chip c-bad">${c} crítica${c>1?'s':''}</span> `:''}${h?`<span class="chip c-warn">${h}</span> `:''}${o?`<span class="chip c-mut">${o}</span>`:''}</span>`}
 
 /* ================= ficha 360 ================= */
-function ficha(id){
+function ficha(id,back){$('#pane').classList.remove('wide');
   const s=ST.byId[id];if(!s)return;
   const sv=(k)=>s.hs[k];
   const kv=(arr)=>`<div class="kv">${arr.filter(([,v])=>v!==undefined).map(([k,v,p])=>`<div>${k}</div><div class="${p?'pv':''}">${v||'<span class="muted">—</span>'}</div>`).join('')}</div>`;
   const link=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
   const P=s.P,T=s.T,D=s.D,SB=s.SB;
   const cls=c=>{if(!c)return['#F5F7FA','#B5BECB','—'];if(c.n==null)return norm(c.raw)==='ed'?['#FBF0DC','#8A560F','ED · en desarrollo']:['#F5F7FA','#5D6B80',esc(c.raw)];const n=c.n;if(n<ST.min)return['#FCE6E6','#B42F2E',fmt1(n)];return n>=4.5?['#185FA5','#fff',fmt1(n)]:n>=4?['#9EC5EE','#1B2433',fmt1(n)]:['#DCE9F7','#1B2433',fmt1(n)]};
-  $('#pane').innerHTML=`<div class="fh"><div class="acts"><button class="hbtn" onclick="printFicha()">🖨 Imprimir / PDF</button><button class="hbtn" onclick="closeF()">✕</button></div>
+  $('#pane').innerHTML=`<div class="fh"><div class="acts">${back&&ST.lastDrill?'<button class="hbtn" onclick="showDrill(ST.lastDrill)">← Volver al detalle</button>':''}<button class="hbtn" onclick="printFicha()">Imprimir / PDF</button><button class="hbtn" onclick="closeF()">✕</button></div>
    <div class="small" style="opacity:.8;text-transform:uppercase;letter-spacing:.08em">Ficha 360° del estudiante</div>
    <h2>${esc(s.nombre)}</h2><div class="meta">ID ${esc(s.id)} · ${esc(s.estado)} · Cohorte ${esc(s.cohorte||'—')}${s.anio?' · '+esc(s.anio)+' · '+esc(s.sem):''}${s.esp?' · '+esc(s.esp):''}</div></div>
   <div class="fb">
@@ -584,15 +606,15 @@ function ficha(id){
    ${s.alerts.length?`<div class="card"><h3>Alertas</h3>${s.alerts.map(a=>`<div class="al"><span class="sev ${a.sev}">${a.sev==='cr'?'!':a.sev==='al2'?'▲':a.sev==='md'?'i':'·'}</span><div><b>${esc(a.cat)}</b> · ${esc(a.txt)}</div></div>`).join('')}</div>`:''}
    <div class="grid g2">
     <div class="card"><h3>Investigación</h3>${kv([['Línea',esc(s.linea)],['Título',esc(s.titulo)],['Director',esc(s.dir)+(s.tdir?` <span class="chip c-mut">${esc(s.tdir)}</span>`:'')],['Codirector',esc(s.cod)+(s.tcod?` <span class="chip c-mut">${esc(s.tcod)}</span>`:'')],['Anteproyecto',esc(g(s.h,'Anteproyecto'))],['Proyecto',esc(g(s.h,'Proyecto'))+(g(s.h,'Calificación proyecto')?' · '+esc(g(s.h,'Calificación proyecto')):'')],['Disertación',esc(g(s.h,'Resultado disertación'))],['Pasantía',esc(g(s.h,'Pasantía'))+(g(s.h,'Detalle pasantía')&&norm(g(s.h,'Detalle pasantía'))!==norm(g(s.h,'Pasantía'))?' · '+esc(g(s.h,'Detalle pasantía')):'')],['Ponencia',esc(g(s.h,'Detalle ponencia')||g(s.h,'Ponencia'))],['Aval de ética',esc(g(s.h,'Aval ética'))],['Resultado tesis',esc(g(s.h,'Resultado tesis'))]])}</div>
-    <div class="card"><h3>Datos administrativos y contacto</h3>${kv([['Convenio',esc(s.convenio)],['Categoría decano',esc(s.cat)],['Semestre',esc(s.sem)],['Documento',esc(s.doc),1],['Correo institucional',esc(s.ci),1],['Correo personal',esc(s.cp),1],['Teléfono',esc(s.tel),1],['Correo director',esc(s.cdir),1],['Correo codirector',esc(s.ccod),1],['Observaciones',esc(s.obs)],['Enlaces',[link(s.lexp,'📁 Expediente'),link(s.lplan,'📄 Plan de estudios'),link(g(s.h,'Enlace tesis'),'📘 Tesis'),link(g(s.h,'Enlace pasantía'),'✈️ Pasantía'),link(g(s.h,'Enlace publicaciones'),'📝 Publicaciones')].filter(Boolean).join(' · ')]])}
-     ${ST.priv?'<div class="small muted" style="margin-top:8px">🔒 Modo presentación: datos de contacto ocultos.</div>':''}</div>
+    <div class="card"><h3>Datos administrativos y contacto</h3>${kv([['Convenio',esc(s.convenio)],['Categoría decano',esc(s.cat)],['Semestre',esc(s.sem)],['Documento',esc(s.doc),1],['Correo institucional',esc(s.ci),1],['Correo personal',esc(s.cp),1],['Teléfono',esc(s.tel),1],['Correo director',esc(s.cdir),1],['Correo codirector',esc(s.ccod),1],['Observaciones',esc(s.obs)],['Enlaces',[link(s.lexp,'Expediente'),link(s.lplan,'Plan de estudios'),link(g(s.h,'Enlace tesis'),'Tesis'),link(g(s.h,'Enlace pasantía'),'Pasantía'),link(g(s.h,'Enlace publicaciones'),'Publicaciones')].filter(Boolean).join(' · ')]])}
+     ${ST.priv?'<div class="small muted" style="margin-top:8px">Modo presentación: datos de contacto ocultos.</div>':''}</div>
    </div>
    <div class="card"><h3>Plan de estudios <small>nota más alta por asignatura</small></h3><div class="pg">${ST.plan.map(p=>{const[b,c,t]=cls(s.best[p.a]);return `<div style="background:${b};color:${c}" title="${esc(p.a)}"><span>${esc(SHORT[p.a]||p.a)}</span><b>${t}</b></div>`}).join('')}</div></div>
    <div class="grid g2">
     <div class="card"><h3>Evaluación del proyecto</h3>${P?kv([['Entrega',fdate(g(P,'Fecha entrega'))],['Evaluador 1',esc(g(P,'Evaluador 1'))+' · '+esc(g(P,'Resultado 1')||'—')],['Evaluador 2',esc(g(P,'Evaluador 2'))+' · '+esc(g(P,'Resultado 2')||'—')],['Disertación',D?fdate(g(D,'Fecha disertación'))+' · '+esc(g(D,'Resultado')||'—'):esc(g(P,'Resultado disertación'))]]):'<div class="muted">Sin registro</div>'}
      ${SB?`<div style="margin-top:12px" class="small"><b>Subcomisión ${fdate(g(SB,'Fecha subcomisión'))}:</b> ${[g(SB,'Aprobado 1'),g(SB,'Aprobado 2')].filter(Boolean).map(esc).join(', ')||'—'}${g(SB,'Opcional 1')?` · Opcionales: ${[g(SB,'Opcional 1'),g(SB,'Opcional 2')].filter(Boolean).map(esc).join(', ')}`:''}</div>`:''}</div>
     <div class="card"><h3>Tesis y producción</h3>${T?kv([1,2,3].filter(k=>g(T,'Jurado '+k)).map(k=>['Jurado '+k,esc(g(T,'Jurado '+k))+' · '+esc(g(T,'Calificación '+k)||'')+' '+esc(g(T,'Resultado '+k)||'')]).concat([['Defensa',fdate(g(T,'Fecha defensa'))+' · '+esc(g(T,'Resultado defensa')||'')]])):'<div class="muted small">Sin registro de evaluación de tesis</div>'}
-     <div style="margin-top:10px">${s.A.length?s.A.map(a=>`<div class="small" style="margin:5px 0">📝 <b>${esc(g(a,'Título')||'Artículo')}</b><br><span class="muted">${esc(g(a,'Etapa'))}${g(a,'Revista')?' · '+esc(g(a,'Revista')):''}</span></div>`).join(''):`<div class="small muted">Artículo 1: ${sv('a1')===2?'Sí':'No'} · Artículo 2: ${sv('a2')===2?'Sí':'No'} · Ponencia: ${sv('pon')===2?'Sí':'No'}</div>`}</div></div>
+     <div style="margin-top:10px">${s.A.length?s.A.map(a=>`<div class="small" style="margin:5px 0"><b>${esc(g(a,'Título')||'Artículo')}</b><br><span class="muted">${esc(g(a,'Etapa'))}${g(a,'Revista')?' · '+esc(g(a,'Revista')):''}</span></div>`).join(''):`<div class="small muted">Artículo 1: ${sv('a1')===2?'Sí':'No'} · Artículo 2: ${sv('a2')===2?'Sí':'No'} · Ponencia: ${sv('pon')===2?'Sí':'No'}</div>`}</div></div>
    </div>
   </div>`;
   $('#pane').querySelectorAll('.pv').forEach(e=>e.classList.toggle('pv',ST.priv));
@@ -643,7 +665,7 @@ function openLogin(){
   if(ST.src!=='drive'){toast('Para editar, conecta el tablero con Google Drive: los cambios se guardan en la hoja.','err');return}
   if(ST.admin){if(confirm('¿Salir del modo administrador?')){ST.admin=null;ST.edits={};ST.nedits={};if(ST.tab==='admin')ST.tab='resumen';start(ST.S,ST.src)}return}
   let u='';try{u=localStorage.getItem('nexo_admin_user')||''}catch(e){}
-  $('#pane').innerHTML=`<div class="fh"><div class="acts"><button class="hbtn" onclick="closeF()">✕</button></div><h2>🔐 Ingreso de administrador</h2><div class="meta">Los cambios se guardan en Google Sheets y quedan en la Bitácora con tu nombre y la fecha.</div></div>
+  $('#pane').innerHTML=`<div class="fh"><div class="acts"><button class="hbtn" onclick="closeF()">✕</button></div><h2>Ingreso de administrador</h2><div class="meta">Los cambios se guardan en Google Sheets y quedan en la Bitácora con tu nombre y la fecha.</div></div>
    <div class="fb"><div class="card" style="max-width:460px"><div class="grid" style="gap:10px">
    <label class="small muted">Tu nombre (aparece en la bitácora)<input id="aUser" class="inp" value="${esc(u)}" placeholder="Ej.: Alejandra Paz"></label>
    <label class="small muted">Clave de administrador<input id="aKey" class="inp" type="password"></label>
@@ -657,8 +679,8 @@ function openLogin(){
 }
 function adminSub(){
   const n=Object.keys(ST.edits).length,m=Object.keys(ST.nedits).length;
-  return `<div class="subtabs">${[['seguimiento','📋 Seguimiento de estudiantes'+(n?` (${n})`:'')],['periodo','📅 Inscripciones por periodo'],['notas','📝 Notas e inscripciones'+(m?` (${m})`:'')],['carga','📤 Cargar archivo de notas'],['bitacora','🕘 Bitácora'],['config','⚙️ Configuración']].map(([k,t])=>`<button data-sub="${k}" class="${ST.asub===k?'act':''}">${t}</button>`).join('')}
-   <span class="muted small" style="margin-left:auto">👤 ${esc(ST.admin.user)} · 📅 ${hoyTxt()} · Periodo ${periodoActual()}</span></div>`;
+  return `<div class="subtabs">${[['seguimiento','Seguimiento de estudiantes'+(n?` (${n})`:'')],['periodo','Inscripciones por periodo'],['notas','Notas e inscripciones'+(m?` (${m})`:'')],['carga','Cargar archivo de notas'],['bitacora','Bitácora'],['config','Configuración']].map(([k,t])=>`<button data-sub="${k}" class="${ST.asub===k?'act':''}">${t}</button>`).join('')}
+   <span class="muted small" style="margin-left:auto">${esc(ST.admin.user)} · ${hoyTxt()} · Periodo ${periodoActual()}</span></div>`;
 }
 VIEWS.admin=function(L){
   if(!ST.admin)return'<div class="empty">Ingresa como administrador.</div>';
@@ -668,7 +690,7 @@ const ADMIN={
 seguimiento(L){
   const R=[...L].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));const n=Object.keys(ST.edits).length;
   return `<div class="card"><h3>Seguimiento de estudiantes <small>Edita como en Excel: cada cambio se marca en amarillo hasta que lo guardes. Año y semestre se calculan solos.</small></h3>
-   <div class="savebar"><button class="btn" id="saveE" ${n?'':'disabled'}>💾 Guardar ${n} cambio${n===1?'':'s'}</button><button class="btn sec" id="undoE" ${n?'':'disabled'}>Descartar</button>
+   <div class="savebar"><button class="btn" id="saveE" ${n?'':'disabled'}>Guardar ${n} cambio${n===1?'':'s'}</button><button class="btn sec" id="undoE" ${n?'':'disabled'}>Descartar</button>
    <span class="small muted">Consejo: usa los filtros de arriba (p. ej. Estado = Activo, una cohorte) para trabajar por grupos.</span></div>
    <div class="tbl" style="max-height:640px"><table class="eg"><thead><tr><th class="n0">Estudiante</th><th>Año · Semestre</th>${EDIT_COLS.map(c=>`<th>${esc(c.c)}</th>`).join('')}</tr></thead><tbody>
    ${R.map(s=>`<tr><td class="n"><b>${esc(s.nombre)}</b><div class="small muted">${esc(s.id)} · ${esc(s.cohorte)}</div></td><td class="small">${s.sems?esc(s.anio)+'<br>'+esc(s.sem):'<span class="muted">—</span>'}</td>
@@ -690,9 +712,9 @@ notas(L){
    <div class="filters" style="margin-bottom:10px"><span class="lbl">Periodo</span><select id="nPer">${periodos().map(p=>`<option ${p===per?'selected':''}>${p}</option>`).join('')}</select>
     <span class="lbl">Asignatura</span><select id="nAsig">${P.map(p=>`<option ${p.a===asig?'selected':''}>${esc(p.a)}</option>`).join('')}</select>
     <span class="muted small">${rowsN.length} inscritos · nota vacía o «ED» = En Desarrollo</span></div>
-   <div class="savebar"><button class="btn" id="saveN" ${m?'':'disabled'}>💾 Guardar ${m} cambio${m===1?'':'s'}</button><button class="btn sec" id="undoN" ${m?'':'disabled'}>Descartar</button>
-    <select id="nAdd" class="inp" style="max-width:300px"><option value="">＋ Inscribir un estudiante…</option>${cand.map(s=>`<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join('')}</select>
-    ${sinAprobar.length?`<button class="btn sec" id="nAll">＋ Inscribir a los ${sinAprobar.length} activos que no la han aprobado</button>`:''}</div>
+   <div class="savebar"><button class="btn" id="saveN" ${m?'':'disabled'}>Guardar ${m} cambio${m===1?'':'s'}</button><button class="btn sec" id="undoN" ${m?'':'disabled'}>Descartar</button>
+    <select id="nAdd" class="inp" style="max-width:300px"><option value="">+ Inscribir un estudiante…</option>${cand.map(s=>`<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join('')}</select>
+    ${sinAprobar.length?`<button class="btn sec" id="nAll">+ Inscribir a los ${sinAprobar.length} activos que no la han aprobado</button>`:''}</div>
    <div class="tbl" style="max-height:560px"><table><thead><tr><th>Estudiante</th><th>ID</th><th style="width:160px">Nota</th><th>Estado</th></tr></thead><tbody>
    ${rowsN.map(r=>{const k=`${r.id}|${asig}|${per}`,v=k in ST.nedits?ST.nedits[k].nota:r.raw,ch=k in ST.nedits;const n=num(v);
      const st=v===''||norm(v)==='ed'?'<span class="chip c-warn">En desarrollo</span>':n==null?'<span class="chip c-bad">Valor no válido</span>':n>=ST.min?'<span class="chip c-ok">Aprobada</span>':'<span class="chip c-bad">Bajo el mínimo</span>';
@@ -709,19 +731,19 @@ periodo(L){
   const est=n=>n.n==null?(norm(n.raw)==='ed'?['c-warn','ED']:['c-mut',esc(n.raw)]):n.n>=ST.min?['c-ok',fmt1(n.n)]:['c-bad',fmt1(n.n)];
   const totCr=S.reduce((a,x)=>a+x.ns.reduce((b,n)=>b+(cr[n.a]||0),0),0);
   return `<div class="filters" style="margin-bottom:12px"><span class="lbl">Periodo académico</span><select id="pSel">${periodos().map(p=>`<option ${p===per?'selected':''}>${p}</option>`).join('')}</select>
-    <button class="btn sec" style="padding:6px 12px" id="pCsv">⬇ Exportar periodo (CSV)</button><span class="muted small">Respeta los filtros de arriba (estado, cohorte, línea…)</span></div>
+    <button class="btn sec" style="padding:6px 12px" id="pCsv">Exportar periodo (CSV)</button><span class="muted small">Respeta los filtros de arriba (estado, cohorte, línea…)</span></div>
   <div class="kpis"><div class="kpi dk"><div class="l">Estudiantes con inscripción</div><div class="v">${S.length}</div><div class="s">Periodo ${per}</div></div>
    <div class="kpi"><div class="l">Asignaturas inscritas</div><div class="v">${N.length}</div><div class="s">${porA.length} asignaturas distintas · ${totCr} créditos</div></div>
-   <div class="kpi"><div class="l">En desarrollo (ED)</div><div class="v">${N.filter(n=>n.n==null).length}</div><div class="s">sin nota final</div></div>
+   <div class="kpi" ${dk(`En desarrollo (ED) · ${per}`,[{l:'Estudiantes',s:ids2s(N.filter(n=>n.n==null).map(n=>n.id))}],{col:{h:'Asignaturas ED',f:s=>N.filter(n=>n.id===s.id&&n.n==null).map(n=>esc(n.a)).join('<br>')}})}><div class="l">En desarrollo (ED)</div><div class="v">${N.filter(n=>n.n==null).length}</div><div class="s">sin nota final</div></div>
    <div class="kpi ok"><div class="l">Con nota final</div><div class="v">${N.filter(n=>n.n!=null).length}</div><div class="s">${N.filter(n=>n.n!=null&&n.n<ST.min).length} bajo el mínimo</div></div>
-   <div class="kpi bad"><div class="l">Activos sin inscripción</div><div class="v">${sin.length}</div><div class="s">en ${per}</div></div></div>
+   <div class="kpi bad" ${dk(`Activos sin inscripción en ${per}`,[{l:'Activos',s:sin}])}><div class="l">Activos sin inscripción</div><div class="v">${sin.length}</div><div class="s">en ${per}</div></div></div>
   <div class="grid" style="grid-template-columns:2fr 1fr">
    <div class="card"><h3>Asignaturas inscritas por estudiante <small>${per}</small></h3><div class="tbl" style="max-height:620px"><table><thead><tr><th>Estudiante</th><th>Año · Semestre (hoy)</th><th>Asignaturas inscritas (nota o ED)</th><th>N.º</th><th>Créditos</th></tr></thead><tbody>
     ${S.map(({s,ns})=>`<tr class="clk" data-id="${esc(s.id)}"><td><b>${esc(s.nombre)}</b><div class="small muted">${esc(s.id)} · ${esc(s.cohorte||'')}</div></td><td class="small">${s.sems?esc(s.anio)+'<br>'+esc(s.sem):esc(s.estado||'')}</td>
      <td>${ns.map(n=>{const[c,v]=est(n);return `<span class="chip ${c}" style="margin:2px 4px 2px 0" title="${esc(n.a)}">${esc(SHORT[n.a]||n.a)} · ${v}</span>`}).join('')}</td><td>${ns.length}</td><td>${ns.reduce((b,n)=>b+(cr[n.a]||0),0)}</td></tr>`).join('')||`<tr><td colspan="5" class="empty">No hay inscripciones registradas en ${per}</td></tr>`}
     </tbody></table></div></div>
    <div class="grid">
-    <div class="card"><h3>Inscritos por asignatura</h3>${bars(porA.map(([l,v])=>({l:SHORT[l]||l,v,tip:`${l}: ${v} inscritos`})))}</div>
+    <div class="card"><h3>Inscritos por asignatura</h3>${bars(porA.map(([l,v])=>({l:SHORT[l]||l,v,tip:`${l}: ${v} inscritos`,d:dk(`${l} · ${per}`,[{l:'Inscritos',s:ids2s(N.filter(n=>n.a===l).map(n=>n.id))}],{col:{h:'Nota en '+per,f:s=>{const n=N.find(x=>x.id===s.id&&x.a===l);return n?(n.n!=null?`<span class="chip ${n.n>=ST.min?'c-ok':'c-bad'}">${fmt1(n.n)}</span>`:'<span class="chip c-warn">ED</span>'):'—'}}})})))}</div>
     ${sin.length?`<div class="card"><h3>Activos sin inscripción en ${per}</h3>${sin.map(s=>`<div class="small" style="margin:5px 0"><a href="javascript:void 0" data-id="${esc(s.id)}">${esc(s.nombre)}</a> <span class="muted">· ${esc(s.anio)} · ${esc(s.sem)}</span></div>`).join('')}</div>`:''}
    </div></div>
   <div class="legend"><span><i style="background:#FBF0DC"></i>ED · en desarrollo</span><span><i style="background:#EAF3DF"></i>Aprobada</span><span><i style="background:#FCE6E6"></i>Bajo el mínimo</span></div>`;
@@ -733,15 +755,15 @@ carga(){
     • <b>Inicio de semestre</b>: sube las inscripciones con la columna Nota vacía → quedan como <b>ED (En Desarrollo)</b>.<br>
     • <b>Cierre de semestre</b>: sube el mismo archivo con las notas → reemplaza el ED por la nota.<br>
     La plantilla trae las asignaturas válidas y los estudiantes activos con su ID.</p>
-    <button class="btn sec" onclick="descargarPlantillaCarga()">⬇ Descargar plantilla de carga</button></div>
-   <div class="card"><h3>2. Sube el archivo diligenciado</h3><label class="drop" id="cDrop"><input type="file" id="cFile" accept=".xlsx,.xls,.csv" hidden><div style="font-size:24px">📤</div><b>Arrastra o selecciona el Excel</b><div class="small">Se revisa antes de guardar: nada se escribe sin tu confirmación</div></label></div>
+    <button class="btn sec" onclick="descargarPlantillaCarga()">Descargar plantilla de carga</button></div>
+   <div class="card"><h3>2. Sube el archivo diligenciado</h3><label class="drop" id="cDrop"><input type="file" id="cFile" accept=".xlsx,.xls,.csv" hidden><div style="font-size:24px"></div><b>Arrastra o selecciona el Excel</b><div class="small">Se revisa antes de guardar: nada se escribe sin tu confirmación</div></label></div>
   </div>
   ${c?`<div class="card" style="margin-top:14px"><h3>3. Revisa y confirma <small>${esc(c.file)}</small></h3>
    <div class="kpis"><div class="kpi ok"><div class="l">Nuevas inscripciones</div><div class="v">${c.rows.filter(r=>r.st==='nueva').length}</div></div>
    <div class="kpi"><div class="l">Notas que cambian</div><div class="v">${c.rows.filter(r=>r.st==='cambia').length}</div></div>
    <div class="kpi gr"><div class="l">Sin cambios</div><div class="v">${c.rows.filter(r=>r.st==='igual').length}</div></div>
    <div class="kpi bad"><div class="l">Con errores (se omiten)</div><div class="v">${c.rows.filter(r=>r.st==='error').length}</div></div></div>
-   <div class="savebar"><button class="btn" id="cOk" ${c.rows.some(r=>r.st==='nueva'||r.st==='cambia')?'':'disabled'}>✅ Confirmar y guardar en Drive</button><button class="btn sec" id="cNo">Cancelar</button></div>
+   <div class="savebar"><button class="btn" id="cOk" ${c.rows.some(r=>r.st==='nueva'||r.st==='cambia')?'':'disabled'}>Confirmar y guardar en Drive</button><button class="btn sec" id="cNo">Cancelar</button></div>
    <div class="tbl" style="max-height:460px"><table><thead><tr><th>Fila</th><th>Periodo</th><th>ID</th><th>Estudiante</th><th>Asignatura</th><th>Nota</th><th>Resultado</th></tr></thead><tbody>
    ${c.rows.map(r=>`<tr><td>${r.fila}</td><td>${esc(r.periodo)}</td><td>${esc(r.id)}</td><td>${esc(r.nombre)}</td><td>${esc(r.asignatura)}</td><td>${esc(r.nota===''?'ED':r.nota)}</td><td>${r.st==='error'?`<span class="chip c-bad">${esc(r.err)}</span>`:r.st==='nueva'?'<span class="chip c-ok">Nueva inscripción</span>':r.st==='cambia'?`<span class="chip c-act">Cambia (antes ${esc(r.antes)})</span>`:'<span class="chip c-mut">Sin cambios</span>'}</td></tr>`).join('')}
    </tbody></table></div></div>`:''}`;
@@ -754,9 +776,9 @@ config(){
     <div class="savebar" style="margin-top:10px"><button class="btn" id="cfgSave">Guardar y reconectar</button>${u!==API_URL?'<button class="btn sec" id="cfgReset">Volver a la URL original</button>':''}</div>
     <div class="small muted">${u===API_URL?'Usando la URL incluida en el tablero.':'Usando una URL personalizada guardada en este navegador.'}</div></div>
    <div class="card"><h3>Respaldo en Excel</h3><p class="small muted" style="line-height:1.6">Descarga una copia completa de los datos tal como están ahora en Drive (todas las hojas). Te sirve como respaldo antes de un comité o de una carga masiva de notas.</p>
-    <button class="btn sec" id="cfgBackup">⬇ Descargar respaldo (.xlsx)</button></div>
+    <button class="btn sec" id="cfgBackup">Descargar respaldo (.xlsx)</button></div>
    <div class="card"><h3>Plan B · Abrir un Excel local</h3><p class="small muted" style="line-height:1.6">Si Drive no responde, abre la plantilla o un respaldo desde tu computador para consultar y presentar. En este modo no se puede editar.</p>
-    <label class="drop" id="cfgDrop"><input type="file" id="cfgFile" accept=".xlsx,.xlsm,.xls" hidden><b>💻 Abrir un Excel local</b><br><span class="small">El archivo no sale de tu equipo</span></label></div>
+    <label class="drop" id="cfgDrop"><input type="file" id="cfgFile" accept=".xlsx,.xlsm,.xls" hidden><b>Abrir un Excel local</b><br><span class="small">El archivo no sale de tu equipo</span></label></div>
   </div>`;
 },
 bitacora(){
@@ -772,9 +794,9 @@ function bindAdmin(){
   v.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{ST.asub=b.dataset.sub;render(false)});
   v.querySelectorAll('.ec').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.k,[h,id,c]=k.split('|');const s=ST.byId[id];
     if(el.value===el.dataset.o)delete ST.edits[k];else ST.edits[k]={hoja:h,id,campo:c,valor:el.value,nombre:s?s.nombre:''};
-    el.parentElement.classList.toggle('chg',k in ST.edits);const n=Object.keys(ST.edits).length;const b=$('#saveE');b.disabled=!n;b.textContent=`💾 Guardar ${n} cambio${n===1?'':'s'}`;$('#undoE').disabled=!n}));
+    el.parentElement.classList.toggle('chg',k in ST.edits);const n=Object.keys(ST.edits).length;const b=$('#saveE');b.disabled=!n;b.textContent=`Guardar ${n} cambio${n===1?'':'s'}`;$('#undoE').disabled=!n}));
   const se=$('#saveE');if(se)se.onclick=async()=>{const ch=Object.values(ST.edits);se.disabled=true;se.textContent='Guardando…';
-    try{const d=await adminPost({accion:'actualizar',cambios:ch});ST.edits={};ST.bit=null;toast(`✅ ${d.actualizados} cambio(s) guardados en Drive y registrados en la bitácora`);await recargar()}catch(e){toast(esc(e.message),'err');se.disabled=false;se.textContent='💾 Reintentar'}};
+    try{const d=await adminPost({accion:'actualizar',cambios:ch});ST.edits={};ST.bit=null;toast(`${d.actualizados} cambio(s) guardados en Drive y registrados en la bitácora`);await recargar()}catch(e){toast(esc(e.message),'err');se.disabled=false;se.textContent='Reintentar'}};
   const ue=$('#undoE');if(ue)ue.onclick=()=>{ST.edits={};render(false)};
   const cs=$('#cfgSave');if(cs)cs.onclick=()=>{const u=$('#cfgUrl').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){toast('La URL debe empezar por https://script.google.com/ y terminar en /exec','err');return}
     try{u===API_URL?localStorage.removeItem('nexo_analitica_url'):localStorage.setItem('nexo_analitica_url',u)}catch(e){}ST.url=u;toast('URL guardada. Reconectando…');recargar()};
@@ -791,7 +813,7 @@ function bindAdmin(){
   v.querySelectorAll('.nc').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k,[id,a,p]=k.split('|');const val=el.value.trim();const o=el.dataset.o;
     const same=(val===''&&(o===''||norm(o)==='ed'))||val===o;const isNew=!ST.notasAll.some(n=>n.id===id&&n.a===a&&n.per===p);
     if(same&&!isNew)delete ST.nedits[k];else ST.nedits[k]={periodo:p,id,nombre:el.dataset.nom,asignatura:a,nota:val};
-    el.parentElement.classList.toggle('chg',k in ST.nedits);const n=num(val);el.parentElement.nextElementSibling.innerHTML=val===''||norm(val)==='ed'?'<span class="chip c-warn">En desarrollo</span>':n==null||n>5?'<span class="chip c-bad">Valor no válido</span>':n>=ST.min?'<span class="chip c-ok">Aprobada</span>':'<span class="chip c-bad">Bajo el mínimo</span>';const m=Object.keys(ST.nedits).length;const b=$('#saveN');b.disabled=!m;b.textContent=`💾 Guardar ${m} cambio${m===1?'':'s'}`;$('#undoN').disabled=!m}));
+    el.parentElement.classList.toggle('chg',k in ST.nedits);const n=num(val);el.parentElement.nextElementSibling.innerHTML=val===''||norm(val)==='ed'?'<span class="chip c-warn">En desarrollo</span>':n==null||n>5?'<span class="chip c-bad">Valor no válido</span>':n>=ST.min?'<span class="chip c-ok">Aprobada</span>':'<span class="chip c-bad">Bajo el mínimo</span>';const m=Object.keys(ST.nedits).length;const b=$('#saveN');b.disabled=!m;b.textContent=`Guardar ${m} cambio${m===1?'':'s'}`;$('#undoN').disabled=!m}));
   const add=(s)=>{const per=ST.nsel.per||periodoActual(),a=ST.nsel.asig||ST.plan[0].a;ST.nedits[`${s.id}|${a}|${per}`]={periodo:per,id:s.id,nombre:s.nombre,asignatura:a,nota:''}};
   const na=$('#nAdd');if(na)na.onchange=()=>{const s=ST.byId[na.value];if(s){add(s);render(false)}};
   const nall=$('#nAll');if(nall)nall.onclick=()=>{const a=ST.nsel.asig||ST.plan[0].a,per=ST.nsel.per||periodoActual();const ya=new Set(ST.notasAll.filter(n=>n.per===per&&n.a===a).map(n=>n.id));
@@ -799,14 +821,14 @@ function bindAdmin(){
   const sn=$('#saveN');if(sn)sn.onclick=async()=>{const bad=Object.values(ST.nedits).filter(e=>e.nota!==''&&norm(e.nota)!=='ed'&&(num(e.nota)==null||num(e.nota)>5));
     if(bad.length){toast('Revisa las notas: deben estar entre 0 y 5, o vacías (ED).','err');return}
     sn.disabled=true;sn.textContent='Guardando…';
-    try{const d=await adminPost({accion:'notas',filas:Object.values(ST.nedits)});ST.nedits={};ST.bit=null;toast(`✅ ${d.inscritas} inscripción(es) y ${d.actualizadas} nota(s) guardadas`);await recargar()}catch(e){toast(esc(e.message),'err');sn.disabled=false;sn.textContent='💾 Reintentar'}};
+    try{const d=await adminPost({accion:'notas',filas:Object.values(ST.nedits)});ST.nedits={};ST.bit=null;toast(`${d.inscritas} inscripción(es) y ${d.actualizadas} nota(s) guardadas`);await recargar()}catch(e){toast(esc(e.message),'err');sn.disabled=false;sn.textContent='Reintentar'}};
   const un=$('#undoN');if(un)un.onclick=()=>{ST.nedits={};render(false)};
   const cf=$('#cFile'),cd=$('#cDrop');if(cf){cf.onchange=e=>e.target.files[0]&&leerCarga(e.target.files[0]);
     ['dragenter','dragover'].forEach(ev=>cd.addEventListener(ev,e=>{e.preventDefault();cd.classList.add('over')}));['dragleave','drop'].forEach(ev=>cd.addEventListener(ev,e=>{e.preventDefault();cd.classList.remove('over')}));
     cd.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)leerCarga(f)})}
   const ok=$('#cOk');if(ok)ok.onclick=async()=>{const filas=ST.carga.rows.filter(r=>r.st==='nueva'||r.st==='cambia').map(r=>({periodo:r.periodo,id:r.id,nombre:r.nombre,asignatura:r.asignatura,nota:r.nota}));
     ok.disabled=true;let ins=0,act=0;try{for(let i=0;i<filas.length;i+=300){ok.textContent=`Guardando ${Math.min(i+300,filas.length)} de ${filas.length}…`;const d=await adminPost({accion:'notas',filas:filas.slice(i,i+300)});ins+=d.inscritas;act+=d.actualizadas}
-      ST.carga=null;ST.bit=null;toast(`✅ Carga completa: ${ins} inscripciones y ${act} notas actualizadas`);await recargar()}catch(e){toast(esc(e.message),'err');ok.disabled=false;ok.textContent='✅ Reintentar'}};
+      ST.carga=null;ST.bit=null;toast(`Carga completa: ${ins} inscripciones y ${act} notas actualizadas`);await recargar()}catch(e){toast(esc(e.message),'err');ok.disabled=false;ok.textContent='Reintentar'}};
   const no=$('#cNo');if(no)no.onclick=()=>{ST.carga=null;render(false)};
 }
 async function leerCarga(f){
@@ -841,6 +863,38 @@ async function descargarPlantillaCarga(){
   }catch(e){toast(esc(e.message||e),'err')}
 }
 
+
+/* ================= DETALLE (drill-down) ================= */
+ST.dr={};ST.drn=0;ST.lastDrill=null;
+function dk(title,groups,opt={}){const k='d'+(ST.drn++);ST.dr[k]={title,groups:groups.map(g=>({...g,s:(g.s||[]).filter(Boolean)})),opt};return `data-drill="${k}"`}
+const ids2s=ids=>[...new Set(ids)].map(i=>ST.byId[i]).filter(Boolean);
+function notaCol(a){return{h:a,f:s=>{const c=s.best[a];if(!c)return'<span class="muted">Sin registro</span>';if(c.n==null)return`<span class="chip c-warn">ED</span> <span class="small muted">${esc(c.per||'')}</span>`;return`<span class="chip ${c.n>=ST.min?'c-ok':'c-bad'}">${fmt1(c.n)}</span> <span class="small muted">${esc(c.per||'')}</span>`}}}
+function drillAsig(a,base){
+  const act=base.filter(s=>s.estado==='Activo');
+  const ap=s=>s.best[a]&&s.best[a].n!=null&&s.best[a].n>=ST.min;
+  return dk(a,[
+    {l:'Activos que no la han cursado',s:act.filter(s=>!s.best[a]),cls:'c-bad'},
+    {l:'En desarrollo (ED)',s:act.filter(s=>s.ed.includes(a)),cls:'c-warn'},
+    {l:'Bajo el mínimo',s:base.filter(s=>s.best[a]&&s.best[a].n!=null&&s.best[a].n<ST.min),cls:'c-bad'},
+    {l:'Aprobada',s:base.filter(ap),cls:'c-ok'}],{col:notaCol(a),sub:ST.plan.find(p=>p.a===a)?`${ST.plan.find(p=>p.a===a).y} · ${ST.plan.find(p=>p.a===a).c} · ${ST.plan.find(p=>p.a===a).cr} créditos`:''});
+}
+function showDrill(d){
+  ST.lastDrill=d;const tot=new Set(d.groups.flatMap(g=>g.s.map(s=>s.id))).size;const col=d.opt.col;
+  const tbl=g=>`<div class="tbl" style="max-height:none"><table><thead><tr><th style="min-width:220px">Estudiante</th><th>Estado</th><th>Año · Semestre</th><th style="min-width:200px">Línea · Director</th>${col?`<th>${esc(col.h)}</th>`:''}<th>Avance</th><th>Hitos</th><th>Alertas</th></tr></thead><tbody>
+   ${[...g.s].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(s=>`<tr class="clk" data-sid="${esc(s.id)}"><td><b>${esc(s.nombre)}</b><div class="small muted">ID ${esc(s.id)} · Cohorte ${esc(s.cohorte)}</div></td><td>${chipE(s.estado)}</td><td class="small" style="white-space:nowrap">${s.sems?esc(s.anio)+'<br>'+esc(s.sem):'—'}${s.esp?`<div><span class="chip c-warn">${esc(s.esp)}</span></div>`:''}</td><td class="small">${esc(s.linea||'—')}<div class="muted">${esc(s.dir||'Sin director')}</div></td>${col?`<td class="small">${col.f(s)}</td>`:''}<td style="white-space:nowrap">${pbar(s.avance)}</td><td style="white-space:nowrap">${mini(s)}</td><td>${alChips(s)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#pane').innerHTML=`<div class="fh"><div class="acts"><button class="hbtn" id="dCsv">CSV</button><button class="hbtn" onclick="closeF()">✕</button></div>
+   <div class="small" style="opacity:.8;text-transform:uppercase;letter-spacing:.08em">Detalle del dato</div><h2>${esc(d.title)}</h2>
+   <div class="meta">${tot} estudiante${tot===1?'':'s'}${d.opt.sub?' · '+esc(d.opt.sub):''} · clic en un estudiante para ver su ficha 360°</div></div>
+   <div class="fb">${d.groups.filter(g=>g.s.length).map(g=>`<div class="card"><h3>${g.cls?`<span class="chip ${g.cls}" style="margin-right:6px">${g.s.length}</span>`:''}${esc(g.l)}${g.cls?'':` <small>${g.s.length}</small>`}</h3>${tbl(g)}</div>`).join('')||'<div class="card"><div class="empty">No hay estudiantes en este dato para los filtros seleccionados.</div></div>'}</div>`;
+  $('#pane').querySelectorAll('[data-sid]').forEach(r=>r.onclick=()=>ficha(r.dataset.sid,true));
+  $('#dCsv').onclick=()=>{const H=['Grupo','ID','Estudiante','Estado','Cohorte','Año','Semestre','Línea','Director',...(col?[col.h]:[]),'Avance %','Hitos','Alertas'];
+    const R=d.groups.flatMap(g=>g.s.map(s=>[g.l,s.id,s.nombre,s.estado,s.cohorte,s.anio||'',s.sem||'',s.linea,s.dir,...(col?[col.f(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()]:[]),Math.round(s.avance*100),s.hdone+'/10',s.alerts.map(a=>a.txt).join(' | ')]));
+    const csv='﻿'+[H,...R].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`Detalle_${d.title.replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g,'_').slice(0,40)}.csv`;a.click()};
+  $('#pane').classList.add('wide');$('#drawer').style.display='block';$('#pane').scrollTop=0;
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-drill]');if(!el)return;const d=ST.dr[el.dataset.drill];if(d){e.preventDefault();showDrill(d)}});
+
 /* ================= tooltip ================= */
 const tip=$('#tip');
 document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.innerHTML=t.dataset.tip;tip.style.display='block'});
@@ -853,10 +907,10 @@ function start(S,src){
   try{build()}catch(e){msg(esc(e.message));return}
   $('#loader').style.display='none';$('#app').style.display='block';
   const corte=ST.par[norm('Corte de datos')];
-  $('#hdrRight').innerHTML=`<span class="badge">📅 Hoy: ${today.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})} · Periodo ${periodoActual()}</span><span class="badge"><span class="dot"></span>${src==='drive'?'Google Drive':'Excel local'} · ${corte?'corte '+fdate(corte):ST.when.toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'})}</span>
-   <button class="hbtn ${ST.priv?'on':''}" id="bPriv" title="Oculta datos de contacto para proyectar en reuniones">🔒 Modo presentación</button>
+  $('#hdrRight').innerHTML=`<span class="badge">Hoy: ${today.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})} · Periodo ${periodoActual()}</span><span class="badge"><span class="dot"></span>${src==='drive'?'Google Drive':'Excel local'} · ${corte?'corte '+fdate(corte):ST.when.toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'})}</span>
+   <button class="hbtn ${ST.priv?'on':''}" id="bPriv" title="Oculta datos de contacto para proyectar en reuniones">Modo presentación</button>
    <button class="hbtn" id="bReload">⟳ Actualizar datos</button>
-   <button class="hbtn ${ST.admin?'on':''}" id="bAdm" title="${src==='drive'?'Editar hitos, notas e inscripciones':'Disponible al conectar con Google Drive'}">${ST.admin?'🔓 Admin: '+esc(ST.admin.user):'🔐 Administrar'}</button>`;
+   <button class="hbtn ${ST.admin?'on':''}" id="bAdm" title="${src==='drive'?'Editar hitos, notas e inscripciones':'Disponible al conectar con Google Drive'}">${ST.admin?'Admin: '+esc(ST.admin.user):'Administrar'}</button>`;
   $('#bAdm').onclick=openLogin;
   $('#bPriv').onclick=()=>{ST.priv=!ST.priv;$('#bPriv').classList.toggle('on',ST.priv);render(false)};
   $('#bReload').onclick=()=>{if(ST.src==='drive'&&ST.url&&ST.key)loadDrive(ST.url,ST.key);else{$('#app').style.display='none';$('#loader').style.display='flex';msg('Ingresa con la clave para volver a los datos de Drive.','inf')}};
