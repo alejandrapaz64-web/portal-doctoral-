@@ -195,6 +195,7 @@ circle[data-drill]:hover{stroke-width:24}
 .fh .fh-t{flex:1;min-width:0;padding-right:260px}
 @media print{.fh .fh-t{padding-right:0}}
 .nores{border-left:4px solid #C9A227;background:#FFFBEF}.nores h3{margin-bottom:6px}.nores p{margin:0 0 10px;line-height:1.6}
+.hm td.edn{cursor:pointer}.hm td.edn:hover{outline:2px solid #C9A227;outline-offset:-2px}.btn.sm{padding:5px 10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -432,6 +433,7 @@ function render(full=true){
     else box.innerHTML='<h3>Ningún estudiante coincide con los filtros seleccionados</h3><p class="small">Ajusta los filtros o pulsa «Limpiar».</p>';
     $('#view').prepend(box);const b=$('#nrAll');if(b)b.onclick=()=>{ST.f.estado='';render(true)}}
   $('#view').querySelectorAll('[data-id]').forEach(el=>{if(el.matches('input,select,textarea,button'))return;el.addEventListener('click',()=>ficha(el.dataset.id))});
+  $('#view').querySelectorAll('[data-edn]').forEach(td=>td.onclick=()=>{const[p,a]=td.dataset.edn.split('|');ST.nsel={per:p,asig:a};ST.asub='notas';ST.tab='admin';render(false);window.scrollTo({top:0,behavior:'smooth'})});
   $('#view').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ST.sort={k,d:ST.sort.k===k?-ST.sort.d:1};render(false)});
   document.body.classList.toggle('priv',ST.priv);
   if(ST.tab==='admin')bindAdmin();
@@ -508,9 +510,9 @@ notas(L){
    <div class="kpi bad" ${dk('Notas bajo el mínimo',[{l:'Estudiantes',s:S.filter(s=>s.perdidas.length)}],{col:{h:'Asignaturas',f:s=>s.perdidas.map(a=>`${esc(a)} (${fmt1(s.best[a].n)})`).join('<br>')}})}><div class="l">Notas bajo el mínimo</div><div class="v">${S.reduce((a,s)=>a+s.perdidas.length,0)}</div><div class="s">${S.filter(s=>s.perdidas.length).length} estudiantes</div></div>
    <div class="kpi" ${dk('Asignaturas en desarrollo (ED)',[{l:'Estudiantes',s:S.filter(s=>s.ed.length)}],{col:{h:'Asignaturas en curso',f:s=>s.ed.map(esc).join('<br>')}})}><div class="l">En desarrollo (ED)</div><div class="v">${S.reduce((a,s)=>a+s.ed.length,0)}</div><div class="s">${S.filter(s=>s.ed.length).length} estudiantes</div></div>
   </div>
-  <div class="card"><h3>Mapa de calificaciones <small>mejor nota por asignatura · clic en el nombre para ver la ficha</small></h3>
+  <div class="card"><h3>Mapa de calificaciones <small>mejor nota por asignatura · clic en el nombre para ver la ficha${ST.admin?' · clic en una nota para editarla':''}</small></h3>
    <div class="tbl" style="max-height:620px"><table class="hm"><thead><tr><th class="n0">Estudiante</th>${P.map(p=>`<th class="v" ${drillAsig(p.a,S)} title="${esc(p.a)} · ${p.y} · ${p.cr} créditos · clic para ver detalle" style="cursor:pointer">${esc(SHORT[p.a]||p.a)}</th>`).join('')}<th class="v">Avance</th></tr></thead><tbody>
-   ${S.map(s=>`<tr><td class="n" data-id="${esc(s.id)}" title="${esc(s.nombre)}">${esc(s.nombre)}</td>${P.map(p=>{const c=s.best[p.a];const[k,t]=cls(c);return `<td class="${k}" data-tip="<b>${esc(s.nombre)}</b><br>${esc(p.a)}<br>${c?(c.n!=null?'Nota '+fmt1(c.n):(norm(c.raw)==='ed'?'En desarrollo (ED)':esc(c.raw)))+' · '+esc(c.per):'Sin registro'}">${t}</td>`}).join('')}<td class="${s.avance>=1?'q5':'q1'}">${Math.round(s.avance*100)}%</td></tr>`).join('')}
+   ${S.map(s=>`<tr><td class="n" data-id="${esc(s.id)}" title="${esc(s.nombre)}">${esc(s.nombre)}</td>${P.map(p=>{const c=s.best[p.a];const[k,t]=cls(c);return `<td class="${k}${ST.admin?' edn':''}" ${ST.admin?`data-edn="${esc((c&&c.per)||periodoActual())}|${esc(p.a)}"`:''} data-tip="<b>${esc(s.nombre)}</b><br>${esc(p.a)}<br>${c?(c.n!=null?'Nota '+fmt1(c.n):(norm(c.raw)==='ed'?'En desarrollo (ED)':esc(c.raw)))+' · '+esc(c.per):'Sin registro'}">${t}</td>`}).join('')}<td class="${s.avance>=1?'q5':'q1'}">${Math.round(s.avance*100)}%</td></tr>`).join('')}
    <tr><td class="n"><b>Promedio</b></td>${avgA.map(v=>`<td style="background:#fff;font-weight:700">${fmt1(v)}</td>`).join('')}<td></td></tr>
    <tr><td class="n"><b>Aprobaron</b></td>${cov.map(v=>`<td style="background:#fff" class="small">${v}</td>`).join('')}<td></td></tr>
    </tbody></table></div>
@@ -753,10 +755,10 @@ notas(L){
    <div class="savebar"><button class="btn" id="saveN" ${m?'':'disabled'}>Guardar ${m} cambio${m===1?'':'s'}</button><button class="btn sec" id="undoN" ${m?'':'disabled'}>Descartar</button>
     <select id="nAdd" class="inp" style="max-width:300px"><option value="">+ Inscribir un estudiante…</option>${cand.map(s=>`<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join('')}</select>
     ${sinAprobar.length?`<button class="btn sec" id="nAll">+ Inscribir a los ${sinAprobar.length} activos que no la han aprobado</button>`:''}</div>
-   <div class="tbl" style="max-height:560px"><table><thead><tr><th>Estudiante</th><th>ID</th><th style="width:160px">Nota</th><th>Estado</th></tr></thead><tbody>
+   <div class="tbl" style="max-height:560px"><table><thead><tr><th>Estudiante</th><th>ID</th><th style="width:160px">Nota</th><th>Estado</th><th style="width:110px"></th></tr></thead><tbody>
    ${rowsN.map(r=>{const k=`${r.id}|${asig}|${per}`,v=k in ST.nedits?ST.nedits[k].nota:r.raw,ch=k in ST.nedits;const n=num(v);
      const st=v===''||norm(v)==='ed'?'<span class="chip c-warn">En desarrollo</span>':n==null?'<span class="chip c-bad">Valor no válido</span>':n>=ST.min?'<span class="chip c-ok">Aprobada</span>':'<span class="chip c-bad">Bajo el mínimo</span>';
-     return `<tr><td>${esc(r.nom)}${r.nuevo?' <span class="chip c-act">nueva inscripción</span>':''}</td><td>${esc(r.id)}</td><td class="${ch?'chg':''}"><input class="nc inp" data-k="${esc(k)}" data-nom="${esc(r.nom)}" data-o="${esc(r.raw)}" value="${esc(norm(v)==='ed'?'':v)}" placeholder="ED"></td><td>${st}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Nadie inscrito en esta asignatura para el periodo. Usa «Inscribir».</td></tr>'}
+     return `<tr><td>${esc(r.nom)}${r.nuevo?' <span class="chip c-act">nueva inscripción</span>':''}</td><td>${esc(r.id)}</td><td class="${ch?'chg':''}"><input class="nc inp" data-k="${esc(k)}" data-nom="${esc(r.nom)}" data-o="${esc(r.raw)}" value="${esc(norm(v)==='ed'?'':v)}" placeholder="ED"></td><td>${st}</td><td>${r.nuevo?'':`<button class="btn sec sm nq" data-k="${esc(k)}" data-nom="${esc(r.nom)}" title="Eliminar esta inscripción y su nota">Quitar</button>`}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Nadie inscrito en esta asignatura para el periodo. Usa «Inscribir».</td></tr>'}
    </tbody></table></div></div>`;
 },
 periodo(L){
@@ -852,6 +854,9 @@ function bindAdmin(){
     const same=(val===''&&(o===''||norm(o)==='ed'))||val===o;const isNew=!ST.notasAll.some(n=>n.id===id&&n.a===a&&n.per===p);
     if(same&&!isNew)delete ST.nedits[k];else{const ex=ST.notasAll.find(n=>n.id===id&&n.a===a&&n.per===p);ST.nedits[k]={periodo:p,id,nombre:el.dataset.nom,asignatura:a,araw:ex?ex.araw:a,nota:val}}
     el.parentElement.classList.toggle('chg',k in ST.nedits);const n=num(val);el.parentElement.nextElementSibling.innerHTML=val===''||norm(val)==='ed'?'<span class="chip c-warn">En desarrollo</span>':n==null||n>5?'<span class="chip c-bad">Valor no válido</span>':n>=ST.min?'<span class="chip c-ok">Aprobada</span>':'<span class="chip c-bad">Bajo el mínimo</span>';const m=Object.keys(ST.nedits).length;const b=$('#saveN');b.disabled=!m;b.textContent=`Guardar ${m} cambio${m===1?'':'s'}`;$('#undoN').disabled=!m}));
+  v.querySelectorAll('.nq').forEach(el=>el.onclick=async()=>{const[id,a,p]=el.dataset.k.split('|');const ex=ST.notasAll.find(n=>n.id===id&&n.a===a&&n.per===p);
+    if(!confirm(`¿Eliminar la inscripción de ${el.dataset.nom} en ${a} (${p})? Se borra la fila y su nota. Queda registrado en la Bitácora.`))return;
+    el.disabled=true;el.textContent='Quitando…';try{await adminPost({accion:'notas',filas:[{periodo:p,id,nombre:el.dataset.nom,asignatura:ex?ex.araw:a,eliminar:true}]});delete ST.nedits[el.dataset.k];ST.bit=null;toast('Inscripción eliminada');await recargar()}catch(e){toast(esc(e.message),'err');el.disabled=false;el.textContent='Quitar'}});
   const add=(s)=>{const per=ST.nsel.per||periodoActual(),a=ST.nsel.asig||ST.plan[0].a;ST.nedits[`${s.id}|${a}|${per}`]={periodo:per,id:s.id,nombre:s.nombre,asignatura:a,nota:''}};
   const na=$('#nAdd');if(na)na.onchange=()=>{const s=ST.byId[na.value];if(s){add(s);render(false)}};
   const nall=$('#nAll');if(nall)nall.onclick=()=>{const a=ST.nsel.asig||ST.plan[0].a,per=ST.nsel.per||periodoActual();const ya=new Set(ST.notasAll.filter(n=>n.per===per&&n.a===a).map(n=>n.id));
