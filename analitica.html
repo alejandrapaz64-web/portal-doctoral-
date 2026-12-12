@@ -424,7 +424,7 @@ function render(full=true){
   const L=filtered();$('#finfo').textContent=`${L.length} de ${ST.est.length} estudiantes`;
   ST.dr={};ST.drn=0;
   $('#view').innerHTML=VIEWS[ST.tab](L);
-  $('#view').querySelectorAll('[data-id]').forEach(el=>el.addEventListener('click',()=>ficha(el.dataset.id)));
+  $('#view').querySelectorAll('[data-id]').forEach(el=>{if(el.matches('input,select,textarea,button'))return;el.addEventListener('click',()=>ficha(el.dataset.id))});
   $('#view').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ST.sort={k,d:ST.sort.k===k?-ST.sort.d:1};render(false)});
   document.body.classList.toggle('priv',ST.priv);
   if(ST.tab==='admin')bindAdmin();
@@ -749,7 +749,7 @@ notas(L){
    <div class="tbl" style="max-height:560px"><table><thead><tr><th>Estudiante</th><th>ID</th><th style="width:160px">Nota</th><th>Estado</th></tr></thead><tbody>
    ${rowsN.map(r=>{const k=`${r.id}|${asig}|${per}`,v=k in ST.nedits?ST.nedits[k].nota:r.raw,ch=k in ST.nedits;const n=num(v);
      const st=v===''||norm(v)==='ed'?'<span class="chip c-warn">En desarrollo</span>':n==null?'<span class="chip c-bad">Valor no válido</span>':n>=ST.min?'<span class="chip c-ok">Aprobada</span>':'<span class="chip c-bad">Bajo el mínimo</span>';
-     return `<tr><td>${esc(r.nom)}${r.nuevo?' <span class="chip c-act">nueva inscripción</span>':''}</td><td>${esc(r.id)}</td><td class="${ch?'chg':''}"><input class="nc inp" data-k="${esc(k)}" data-id="${esc(r.id)}" data-nom="${esc(r.nom)}" data-o="${esc(r.raw)}" value="${esc(norm(v)==='ed'?'':v)}" placeholder="ED"></td><td>${st}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Nadie inscrito en esta asignatura para el periodo. Usa «Inscribir».</td></tr>'}
+     return `<tr><td>${esc(r.nom)}${r.nuevo?' <span class="chip c-act">nueva inscripción</span>':''}</td><td>${esc(r.id)}</td><td class="${ch?'chg':''}"><input class="nc inp" data-k="${esc(k)}" data-nom="${esc(r.nom)}" data-o="${esc(r.raw)}" value="${esc(norm(v)==='ed'?'':v)}" placeholder="ED"></td><td>${st}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Nadie inscrito en esta asignatura para el periodo. Usa «Inscribir».</td></tr>'}
    </tbody></table></div></div>`;
 },
 periodo(L){
