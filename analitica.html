@@ -284,7 +284,7 @@ function build(){
   ST.plan=rows('Plan').map(r=>({o:num(g(r,'Orden'))||0,a:g(r,'Asignatura'),y:g(r,'Año'),c:g(r,'Componente'),cr:num(g(r,'Créditos'))||0})).sort((a,b)=>a.o-b.o);
   const pk={};ST.plan.forEach(p=>pk[norm(p.a)]=p.a);
   const hit={};rows('Hitos').forEach(r=>hit[sid(g(r,'ID'))]=r);
-  const notas={};ST.notasAll=[];rows('Notas').forEach(r=>{const i=sid(g(r,'ID'));const raw=String(g(r,'Nota')).trim();const o={id:i,nom:g(r,'Nombre'),per:String(g(r,'Periodo')).trim(),a:pk[norm(g(r,'Asignatura'))]||g(r,'Asignatura'),n:num(raw),raw:raw===''?'ED':raw};ST.notasAll.push(o);(notas[i]=notas[i]||[]).push(o)});
+  const notas={};ST.notasAll=[];const nk={};rows('Notas').forEach(r=>{const i=sid(g(r,'ID'));if(!i)return;const raw=String(g(r,'Nota')).trim();const pm=String(g(r,'Periodo')).trim().match(/^(\d{4})\s*[-_./ ]\s*0?([12])$/);const o={id:i,nom:g(r,'Nombre'),per:pm?pm[1]+'-'+pm[2]:String(g(r,'Periodo')).trim(),a:pk[norm(g(r,'Asignatura'))]||g(r,'Asignatura'),araw:String(g(r,'Asignatura')).trim(),n:num(raw),raw:raw===''?'ED':raw};const k=o.id+'|'+o.a+'|'+o.per,p=nk[k];if(p){if(o.n!=null||p.n==null)Object.assign(p,o);return}nk[k]=o;ST.notasAll.push(o);(notas[i]=notas[i]||[]).push(o)});
   ST.repo=rows('Repositorio');
   ST.proy=rows('Evaluación proyecto');ST.dis=rows('Disertaciones');ST.tes=rows('Evaluación tesis');ST.sub=rows('Subcomisión');ST.eti=rows('Ética');ST.art=rows('Artículos');
   const by=(arr)=>{const m={};arr.forEach(r=>m[sid(g(r,'ID'))]=r);return m};
@@ -843,7 +843,7 @@ function bindAdmin(){
   const nP=$('#nPer'),nA=$('#nAsig');if(nP){nP.onchange=()=>{ST.nsel.per=nP.value;render(false)};nA.onchange=()=>{ST.nsel.asig=nA.value;render(false)}}
   v.querySelectorAll('.nc').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k,[id,a,p]=k.split('|');const val=el.value.trim();const o=el.dataset.o;
     const same=(val===''&&(o===''||norm(o)==='ed'))||val===o;const isNew=!ST.notasAll.some(n=>n.id===id&&n.a===a&&n.per===p);
-    if(same&&!isNew)delete ST.nedits[k];else ST.nedits[k]={periodo:p,id,nombre:el.dataset.nom,asignatura:a,nota:val};
+    if(same&&!isNew)delete ST.nedits[k];else{const ex=ST.notasAll.find(n=>n.id===id&&n.a===a&&n.per===p);ST.nedits[k]={periodo:p,id,nombre:el.dataset.nom,asignatura:a,araw:ex?ex.araw:a,nota:val}}
     el.parentElement.classList.toggle('chg',k in ST.nedits);const n=num(val);el.parentElement.nextElementSibling.innerHTML=val===''||norm(val)==='ed'?'<span class="chip c-warn">En desarrollo</span>':n==null||n>5?'<span class="chip c-bad">Valor no válido</span>':n>=ST.min?'<span class="chip c-ok">Aprobada</span>':'<span class="chip c-bad">Bajo el mínimo</span>';const m=Object.keys(ST.nedits).length;const b=$('#saveN');b.disabled=!m;b.textContent=`Guardar ${m} cambio${m===1?'':'s'}`;$('#undoN').disabled=!m}));
   const add=(s)=>{const per=ST.nsel.per||periodoActual(),a=ST.nsel.asig||ST.plan[0].a;ST.nedits[`${s.id}|${a}|${per}`]={periodo:per,id:s.id,nombre:s.nombre,asignatura:a,nota:''}};
   const na=$('#nAdd');if(na)na.onchange=()=>{const s=ST.byId[na.value];if(s){add(s);render(false)}};
@@ -852,7 +852,7 @@ function bindAdmin(){
   const sn=$('#saveN');if(sn)sn.onclick=async()=>{const bad=Object.values(ST.nedits).filter(e=>e.nota!==''&&norm(e.nota)!=='ed'&&(num(e.nota)==null||num(e.nota)>5));
     if(bad.length){toast('Revisa las notas: deben estar entre 0 y 5, o vacías (ED).','err');return}
     sn.disabled=true;sn.textContent='Guardando…';
-    try{const d=await adminPost({accion:'notas',filas:Object.values(ST.nedits)});ST.nedits={};ST.bit=null;toast(`${d.inscritas} inscripción(es) y ${d.actualizadas} nota(s) guardadas`);await recargar()}catch(e){toast(esc(e.message),'err');sn.disabled=false;sn.textContent='Reintentar'}};
+    try{const d=await adminPost({accion:'notas',filas:Object.values(ST.nedits).map(e=>({...e,asignatura:e.araw||e.asignatura}))});ST.nedits={};ST.bit=null;toast(`${d.inscritas} inscripción(es) y ${d.actualizadas} nota(s) guardadas`);await recargar()}catch(e){toast(esc(e.message),'err');sn.disabled=false;sn.textContent='Reintentar'}};
   const un=$('#undoN');if(un)un.onclick=()=>{ST.nedits={};render(false)};
   const cf=$('#cFile'),cd=$('#cDrop');if(cf){cf.onchange=e=>e.target.files[0]&&leerCarga(e.target.files[0]);
     ['dragenter','dragover'].forEach(ev=>cd.addEventListener(ev,e=>{e.preventDefault();cd.classList.add('over')}));['dragleave','drop'].forEach(ev=>cd.addEventListener(ev,e=>{e.preventDefault();cd.classList.remove('over')}));
