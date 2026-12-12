@@ -196,6 +196,7 @@ circle[data-drill]:hover{stroke-width:24}
 @media print{.fh .fh-t{padding-right:0}}
 .nores{border-left:4px solid #C9A227;background:#FFFBEF}.nores h3{margin-bottom:6px}.nores p{margin:0 0 10px;line-height:1.6}
 .hm td.edn{cursor:pointer}.hm td.edn:hover{outline:2px solid #C9A227;outline-offset:-2px}.btn.sm{padding:5px 10px;font-size:12px}
+.grid.g5{grid-template-columns:repeat(5,1fr)}@media(max-width:900px){.grid.g5{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -434,6 +435,10 @@ function render(full=true){
     $('#view').prepend(box);const b=$('#nrAll');if(b)b.onclick=()=>{ST.f.estado='';render(true)}}
   $('#view').querySelectorAll('[data-id]').forEach(el=>{if(el.matches('input,select,textarea,button'))return;el.addEventListener('click',()=>ficha(el.dataset.id))});
   $('#view').querySelectorAll('[data-edn]').forEach(td=>td.onclick=()=>{const[p,a]=td.dataset.edn.split('|');ST.nsel={per:p,asig:a};ST.asub='notas';ST.tab='admin';render(false);window.scrollTo({top:0,behavior:'smooth'})});
+  const dfs=[['dfRol','rol'],['dfVin','vin'],['dfPais','pais'],['dfEst','est']];dfs.forEach(([i,k])=>{const e=$('#'+i);if(e)e.onchange=()=>{ST.df[k]=e.value;render(false)}});
+  const dq=$('#dfQ');if(dq)dq.oninput=()=>{ST.df.q=dq.value;clearTimeout(ST.dqt);ST.dqt=setTimeout(()=>{render(false);const n=$('#dfQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
+  $('#view').querySelectorAll('[data-dfv]').forEach(e=>e.onclick=()=>{ST.df.vin=ST.df.vin===e.dataset.dfv?'':e.dataset.dfv;render(false)});
+  const dx=$('#dirXls');if(dx)dx.onclick=exportDirectores;
   $('#view').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ST.sort={k,d:ST.sort.k===k?-ST.sort.d:1};render(false)});
   document.body.classList.toggle('priv',ST.priv);
   if(ST.tab==='admin')bindAdmin();
@@ -564,20 +569,41 @@ tesis(L){
    ${T.map(r=>`<tr class="clk" data-id="${esc(sid(g(r,'ID')))}"><td><b>${esc(g(r,'Nombre'))}</b></td><td class="small">${esc(g(r,'Estado'))}</td>${jur(1)(r)}${jur(2)(r)}${jur(3)(r)}<td class="small">${fdate(g(r,'Fecha defensa'))}</td><td>${g(r,'Resultado defensa')?`<span class="chip c-gra">${esc(g(r,'Resultado defensa'))}</span>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin registros</td></tr>'}</tbody></table></div></div>`;
 },
 directores(L){
-  const m={};
-  const add=(name,tipo,s,rol)=>{if(!name)return;const k=norm(name);const o=m[k]=m[k]||{n:name.trim(),tipo:'',dir:0,cod:0,act:0,gra:0,lin:new Set(),est:[]};if(tipo&&!o.tipo)o.tipo=tipo;o[rol]++;if(s.estado==='Activo')o.act++;if(s.estado==='Graduado')o.gra++;if(s.linea)o.lin.add(s.linea);o.est.push(s)};
-  L.forEach(s=>{add(s.dir,s.tdir,s,'dir');add(s.cod,s.tcod,s,'cod')});
-  const D=Object.values(m).sort((a,b)=>b.act-a.act||(b.dir+b.cod)-(a.dir+a.cod));
+  const F=ST.df||(ST.df={rol:'',vin:'',pais:'',est:'',q:''});
+  const vinc=t=>{const n=norm(t);return !n||n==='noaplica'?'Sin dato':n.includes('facultad')?'Interno - Facultad':n.includes('catedra')?'Interno - Cátedra':n.includes('universidad')||n.includes('usabana')?'Interno - Universidad':n.includes('externo')?'Externo':t};
+  const A=[];L.forEach(s=>{if(s.dir)A.push({s,rol:'Director',n:s.dir.trim(),t:vinc(s.tdir),c:(s.cdir||'').trim(),p:(s.pdir||'').trim()});if(s.cod&&norm(s.cod)!=='noaplica')A.push({s,rol:'Codirector',n:s.cod.trim(),t:vinc(s.tcod),c:(s.ccod||'').trim(),p:(s.pcod||'').trim()})});
+  A.forEach(x=>{if(/pendiente|graduado|retirado/i.test(x.c))x.c='';if(/pendiente|graduado|retirado/i.test(x.p))x.p=''});
+  const m={};A.forEach(x=>{const k=norm(x.n);const o=m[k]=m[k]||{n:x.n,t:'',c:'',p:'',dir:0,cod:0,act:0,gra:0,ret:0,lin:new Set(),as:[]};if(x.t!=='Sin dato'&&(!o.t||o.t==='Sin dato'))o.t=x.t;if(!o.t)o.t=x.t;if(x.c&&!o.c)o.c=x.c;if(x.p&&!o.p)o.p=x.p;o.as.push(x)});
+  Object.values(m).forEach(o=>{o.ex=o.p&&norm(o.p)!=='colombia'});
+  const paises=[...new Set(Object.values(m).map(o=>o.p).filter(Boolean))].sort();
+  const okP=o=>(!F.vin||o.t===F.vin)&&(!F.pais||o.p===F.pais)&&(!F.q||norm(o.n+' '+o.c).includes(norm(F.q)));
+  const okA=x=>(!F.rol||x.rol===F.rol)&&(!F.est||x.s.estado===F.est);
+  const D=Object.values(m).map(o=>{const as=o.as.filter(okA);return {...o,as,dir:as.filter(x=>x.rol==='Director').length,cod:as.filter(x=>x.rol==='Codirector').length,act:as.filter(x=>x.s.estado==='Activo').length,gra:as.filter(x=>x.s.estado==='Graduado').length,ret:as.filter(x=>x.s.estado==='Retirado').length,lin:new Set(as.map(x=>x.s.linea).filter(Boolean))}}).filter(o=>o.as.length&&okP(o)).sort((a,b)=>b.act-a.act||b.as.length-a.as.length||a.n.localeCompare(b.n,'es'));
+  ST.dirD=D;
   const act=L.filter(s=>s.estado==='Activo');
-  const td=sortObj(count(act,s=>s.tdir||'Sin dato'));const tc=sortObj(count(act,s=>s.cod?(s.tcod||'Sin dato'):'Sin codirector'));
-  const C={'Interno - Facultad':'#002060','Interno - Universidad':'#185FA5','Interno - Cátedra':'#378ADD','Externo':'#9EC5EE','Sin codirector':'#C9D2DE','Sin dato':'#E1E6EE','No aplica':'#C9D2DE'};
+  const td=sortObj(count(act,s=>vinc(s.tdir)));const tc=sortObj(count(act,s=>s.cod&&norm(s.cod)!=='noaplica'?vinc(s.tcod):'Sin codirector'));
+  const C={'Interno - Facultad':'#002060','Interno - Universidad':'#185FA5','Interno - Cátedra':'#378ADD','Externo':'#9EC5EE','Sin codirector':'#C9D2DE','Sin dato':'#E1E6EE'};
+  const cnt=t=>D.filter(o=>o.t===t).length;
+  const roleOf=o=>o.dir&&o.cod?'Director y codirector':o.dir?'Director':'Codirector';
+  const studs=(o)=>{const g=(arr)=>arr.map(x=>x.s);return dk(`${o.n}`,[{l:'Activos',s:g(o.as.filter(x=>x.s.estado==='Activo')),cls:'c-act'},{l:'Graduados',s:g(o.as.filter(x=>x.s.estado==='Graduado'))},{l:'Retirados',s:g(o.as.filter(x=>x.s.estado==='Retirado'))}],{col:{h:'Rol',f:s=>o.as.filter(x=>x.s===s).map(x=>x.rol).join(', ')}})};
   return `<div class="grid g3">
-   <div class="card"><h3>Carga de dirección <small>activos por director/codirector</small></h3>${bars(D.filter(d=>d.act).slice(0,14).map(d=>({l:d.n,v:d.act,d:dk(`Director(a): ${d.n}`,[{l:'Activos',s:d.est.filter(s=>s.estado==='Activo'),cls:'c-act'},{l:'Graduados',s:d.est.filter(s=>s.estado==='Graduado')},{l:'Retirados',s:d.est.filter(s=>s.estado==='Retirado')}],{col:{h:'Rol',f:s=>norm(s.dir)===norm(d.n)?'Director':'Codirector'}}),tip:`${d.n}: ${d.act} activos · ${d.dir} como director · ${d.cod} como codirector`})))}</div>
-   <div class="card"><h3>Vinculación del director <small>activos</small></h3>${donut(td.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Director ${l}`,[{l:'Activos',s:act.filter(s=>(s.tdir||'Sin dato')===l)}])})),act.length,'activos')}</div>
-   <div class="card"><h3>Codirección <small>activos</small></h3>${donut(tc.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Codirección: ${l}`,[{l:'Activos',s:act.filter(s=>(s.cod?(s.tcod||'Sin dato'):'Sin codirector')===l)}],{col:{h:'Codirector',f:s=>esc(s.cod||'—')}})})),act.filter(s=>s.cod).length,'con codirector')}</div>
+   <div class="card"><h3>Carga de dirección <small>activos por director/codirector</small></h3>${bars(D.filter(d=>d.act).slice(0,14).map(d=>({l:d.n,v:d.act,d:studs(d),tip:`${d.n}: ${d.act} activos · ${d.dir} como director · ${d.cod} como codirector`})))}</div>
+   <div class="card"><h3>Vinculación del director <small>activos</small></h3>${donut(td.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Director ${l}`,[{l:'Activos',s:act.filter(s=>vinc(s.tdir)===l)}],{col:{h:'Director · correo',f:s=>esc(s.dir||'—')+(s.cdir?'<br><span class="muted">'+esc(s.cdir)+'</span>':'')}})})),act.length,'activos')}</div>
+   <div class="card"><h3>Codirección <small>activos</small></h3>${donut(tc.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Codirección: ${l}`,[{l:'Activos',s:act.filter(s=>(s.cod&&norm(s.cod)!=='noaplica'?vinc(s.tcod):'Sin codirector')===l)}],{col:{h:'Codirector · correo',f:s=>esc(s.cod||'—')+(s.ccod?'<br><span class="muted">'+esc(s.ccod)+'</span>':'')}})})),act.filter(s=>s.cod).length,'con codirector')}</div>
   </div>
-  <div class="card" style="margin-top:14px"><h3>Directores y codirectores <small>${D.length} personas</small></h3><div class="tbl"><table><thead><tr><th>Nombre</th><th>Vinculación</th><th>Director</th><th>Codirector</th><th>Activos</th><th>Graduados</th><th>Líneas</th><th>Estudiantes</th></tr></thead><tbody>
-   ${D.map(d=>`<tr><td><b>${esc(d.n)}</b></td><td class="small">${esc(d.tipo||'—')}</td><td>${d.dir}</td><td>${d.cod}</td><td>${d.act}</td><td>${d.gra}</td><td class="small">${[...d.lin].map(esc).join('<br>')||'—'}</td><td class="small">${d.est.map(s=>`<a href="javascript:void 0" data-id="${esc(s.id)}">${esc(s.nombre)}</a>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div></div>`;
+  <div class="card" style="margin-top:14px"><h3>Directorio de directores y codirectores <small>${D.length} personas con los filtros</small>
+   <button class="btn sec" style="float:right;padding:6px 12px" id="dirXls">Descargar Excel</button></h3>
+   <div class="filters" style="margin:6px 0 12px">
+    <select id="dfRol"><option value="">Director y codirector</option>${['Director','Codirector'].map(v=>`<option ${F.rol===v?'selected':''}>${v}</option>`).join('')}</select>
+    <select id="dfVin"><option value="">Toda vinculación</option>${['Interno - Facultad','Interno - Universidad','Interno - Cátedra','Externo','Sin dato'].map(v=>`<option ${F.vin===v?'selected':''}>${v}</option>`).join('')}</select>
+    <select id="dfPais"><option value="">Todos los países</option>${paises.map(v=>`<option ${F.pais===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
+    <select id="dfEst"><option value="">Estudiantes en todos los estados</option>${['Activo','Graduado','Retirado'].map(v=>`<option value="${v}" ${F.est===v?'selected':''}>Estudiantes ${v.toLowerCase()}s</option>`).join('')}</select>
+    <input id="dfQ" placeholder="Buscar nombre o correo" value="${esc(F.q)}" style="min-width:220px">
+   </div>
+   <div class="grid g5" style="margin-bottom:12px">${[['Interno - Facultad','Internos Facultad'],['Interno - Universidad','Internos Universidad'],['Interno - Cátedra','Cátedra'],['Externo','Externos']].map(([t,l])=>`<div class="kpi" style="cursor:pointer" data-dfv="${t}"><div class="l">${l}</div><div class="v">${cnt(t)}</div><div class="s">${D.filter(o=>o.t===t&&o.ex).length} del exterior</div></div>`).join('')}<div class="kpi"><div class="l">Del exterior</div><div class="v">${D.filter(o=>o.ex).length}</div><div class="s">${paises.filter(p=>norm(p)!=='colombia').map(esc).join(' · ')||'—'}</div></div></div>
+   <div class="tbl" style="max-height:620px"><table><thead><tr><th>Nombre</th><th>Rol</th><th>Vinculación</th><th>Correo</th><th>País</th><th>Activos</th><th>Graduados</th><th>Líneas</th><th style="min-width:300px">Estudiantes</th></tr></thead><tbody>
+   ${D.map(d=>`<tr><td><b class="dl" ${studs(d)}>${esc(d.n)}</b></td><td class="small">${roleOf(d)}<br><span class="muted">${d.dir} dir. · ${d.cod} codir.</span></td><td><span class="chip ${d.t==='Externo'?'c-mut':d.t==='Sin dato'?'c-warn':'c-act'}">${esc(d.t)}</span></td><td class="small">${d.c?(d.c.includes('@')?`<a href="mailto:${esc(d.c)}">${esc(d.c)}</a>`:`<span class="chip c-warn">Correo no válido</span> <span class="muted">${esc(d.c)}</span>`):'<span class="chip c-warn">Sin correo</span>'}</td><td class="small">${esc(d.p||'—')}</td><td>${d.act}</td><td>${d.gra}</td><td class="small">${[...d.lin].map(esc).join('<br>')||'—'}</td><td class="small">${d.as.map(x=>`<a href="javascript:void 0" data-id="${esc(x.s.id)}">${esc(x.s.nombre)}</a> <span class="muted">· ${x.rol==='Director'?'dir.':'codir.'} · ${esc(x.s.estado)}</span>`).join('<br>')}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Nadie coincide con estos filtros.</td></tr>'}</tbody></table></div></div>`;
+
 },
 alertas(L){
   const act=L.filter(s=>s.alerts.length);
@@ -665,6 +691,13 @@ $('#drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeF()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeF()});
 
 /* ================= exportar ================= */
+async function exportDirectores(){try{await ensureXLSX();const D=ST.dirD||[];const wb=XLSX.utils.book_new();
+  const d1=[['Nombre','Rol','Vinculación','Correo','País','Del exterior','Como director','Como codirector','Estudiantes activos','Graduados','Retirados','Líneas']].concat(D.map(o=>[o.n,o.dir&&o.cod?'Director y codirector':o.dir?'Director':'Codirector',o.t,o.c,o.p,o.ex?'Sí':'No',o.dir,o.cod,o.act,o.gra,o.ret,[...o.lin].join('; ')]));
+  const d2=[['Director(a) o codirector(a)','Rol','Vinculación','Correo','País','Estudiante','ID','Estado','Cohorte','Línea','Título de la investigación']];D.forEach(o=>o.as.forEach(x=>d2.push([o.n,x.rol,o.t,o.c,o.p,x.s.nombre,x.s.id,x.s.estado,x.s.cohorte,x.s.linea,x.s.titulo])));
+  const w1=XLSX.utils.aoa_to_sheet(d1),w2=XLSX.utils.aoa_to_sheet(d2);w1['!cols']=[34,22,22,34,14,12,13,15,18,11,11,40].map(w=>({wch:w}));w2['!cols']=[34,12,22,34,14,36,10,11,10,30,60].map(w=>({wch:w}));
+  w1['!autofilter']={ref:`A1:L${d1.length}`};w2['!autofilter']={ref:`A1:K${d2.length}`};
+  XLSX.utils.book_append_sheet(wb,w1,'Directorio');XLSX.utils.book_append_sheet(wb,w2,'Asignaciones');
+  XLSX.writeFile(wb,`Directores_Codirectores_Doctorado_${new Date().toISOString().slice(0,10)}.xlsx`);toast('Excel descargado')}catch(e){toast(esc(e.message||e),'err')}}
 function exportCSV(){
   const L=filtered();const H=['ID','Nombre','Estado','Cohorte','Ubicación','Línea','Director','Codirector','Avance plan %','Promedio','Hitos cumplidos','Alertas'];
   const R=L.map(s=>[s.id,s.nombre,s.estado,s.cohorte,s.ubic,s.linea,s.dir,s.cod,Math.round(s.avance*100),s.prom!=null?s.prom.toFixed(2).replace('.',','):'',s.hdone,s.alerts.map(a=>a.txt).join(' | ')]);
