@@ -194,6 +194,7 @@ circle[data-drill]:hover{stroke-width:24}
 .fh .fh-lg img{height:46px;display:block}
 .fh .fh-t{flex:1;min-width:0;padding-right:260px}
 @media print{.fh .fh-t{padding-right:0}}
+.nores{border-left:4px solid #C9A227;background:#FFFBEF}.nores h3{margin-bottom:6px}.nores p{margin:0 0 10px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -424,6 +425,12 @@ function render(full=true){
   const L=filtered();$('#finfo').textContent=`${L.length} de ${ST.est.length} estudiantes`;
   ST.dr={};ST.drn=0;
   $('#view').innerHTML=VIEWS[ST.tab](L);
+  if(!L.length&&ST.tab!=='admin'&&ST.tab!=='plan'){const f=ST.f,sin=ST.est.filter(s=>(!f.cohorte||s.cohorte.slice(0,4)===f.cohorte)&&(!f.linea||s.linea===f.linea)&&(!f.convenio||s.convenio===f.convenio)&&(!f.ubic||s.ubic===f.ubic)&&(!f.q||norm(s.nombre+' '+s.id+' '+s.dir+' '+s.cod+' '+s.titulo).includes(norm(f.q))));
+    const box=document.createElement('div');box.className='card nores';
+    if(f.estado&&sin.length){const by={};sin.forEach(s=>(by[s.estado]=by[s.estado]||[]).push(s));
+      box.innerHTML=`<h3>Sin estudiantes en estado «${esc(f.estado)}» con estos filtros</h3><p class="small">Con los demás filtros sí hay ${sin.length} estudiante${sin.length>1?'s':''}: ${Object.entries(by).map(([e,a])=>`<b>${esc(e)}</b> (${a.length}): ${a.map(s=>`<a href="javascript:void 0" data-id="${esc(s.id)}">${esc(s.nombre)}</a> · cohorte ${esc(s.cohorte)}`).join('; ')}`).join(' — ')}.</p><button class="btn sec" id="nrAll">Ver todos los estados</button>`}
+    else box.innerHTML='<h3>Ningún estudiante coincide con los filtros seleccionados</h3><p class="small">Ajusta los filtros o pulsa «Limpiar».</p>';
+    $('#view').prepend(box);const b=$('#nrAll');if(b)b.onclick=()=>{ST.f.estado='';render(true)}}
   $('#view').querySelectorAll('[data-id]').forEach(el=>{if(el.matches('input,select,textarea,button'))return;el.addEventListener('click',()=>ficha(el.dataset.id))});
   $('#view').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ST.sort={k,d:ST.sort.k===k?-ST.sort.d:1};render(false)});
   document.body.classList.toggle('priv',ST.priv);
