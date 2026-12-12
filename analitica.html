@@ -197,6 +197,15 @@ circle[data-drill]:hover{stroke-width:24}
 .nores{border-left:4px solid #C9A227;background:#FFFBEF}.nores h3{margin-bottom:6px}.nores p{margin:0 0 10px;line-height:1.6}
 .hm td.edn{cursor:pointer}.hm td.edn:hover{outline:2px solid #C9A227;outline-offset:-2px}.btn.sm{padding:5px 10px;font-size:12px}
 .grid.g5{grid-template-columns:repeat(5,1fr)}@media(max-width:900px){.grid.g5{grid-template-columns:repeat(2,1fr)}}
+.vsel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 14px}
+.vbox{all:unset;cursor:pointer;background:#fff;border:1px solid var(--line);border-top:3px solid var(--az4);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;transition:.15s}
+.vbox:hover{border-color:var(--az3);box-shadow:0 4px 14px rgba(0,32,96,.08)}.vbox .l{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.vbox .v{font-size:26px;font-weight:700;color:var(--az)}.vbox .s{font-size:12px;color:var(--mut)}
+.vbox.on{background:var(--az);border-color:var(--az);border-top-color:var(--az)}.vbox.on .l,.vbox.on .v,.vbox.on .s{color:#fff}.vbox.warn{border-top-color:var(--warn)}
+.dfbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}.seg .sl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:0 10px 0 12px}
+.seg button{all:unset;cursor:pointer;padding:8px 12px;font-size:13px;color:var(--tx);border-left:1px solid var(--line)}.seg button:hover{background:var(--az5)}.seg button.on{background:var(--az);color:#fff;font-weight:600}
+.dfq{flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit}
+tr.edrow td{background:#FFFBEF}
 </style>
 </head>
 <body>
@@ -435,7 +444,16 @@ function render(full=true){
     $('#view').prepend(box);const b=$('#nrAll');if(b)b.onclick=()=>{ST.f.estado='';render(true)}}
   $('#view').querySelectorAll('[data-id]').forEach(el=>{if(el.matches('input,select,textarea,button'))return;el.addEventListener('click',()=>ficha(el.dataset.id))});
   $('#view').querySelectorAll('[data-edn]').forEach(td=>td.onclick=()=>{const[p,a]=td.dataset.edn.split('|');ST.nsel={per:p,asig:a};ST.asub='notas';ST.tab='admin';render(false);window.scrollTo({top:0,behavior:'smooth'})});
-  const dfs=[['dfRol','rol'],['dfVin','vin'],['dfPais','pais'],['dfEst','est']];dfs.forEach(([i,k])=>{const e=$('#'+i);if(e)e.onchange=()=>{ST.df[k]=e.value;render(false)}});
+  $('#view').querySelectorAll('[data-dfk]').forEach(e=>e.onclick=()=>{ST.df[e.dataset.dfk]=e.dataset.v;render(false)});
+  const dcl=$('#dfClr');if(dcl)dcl.onclick=()=>{ST.df={rol:'',vin:'',pais:'',est:'',q:''};render(false)};
+  $('#view').querySelectorAll('[data-dedit]').forEach(e=>e.onclick=()=>{ST.dEdit=e.dataset.dedit;render(false);const c=$('#deC');if(c)c.focus()});
+  const dcn=$('#deCancel');if(dcn)dcn.onclick=()=>{ST.dEdit=null;render(false)};
+  const dsv=$('#deSave');if(dsv)dsv.onclick=async()=>{const o=ST.dirAll[ST.dEdit];if(!o)return;const c=$('#deC').value.trim(),p=$('#deP').value.trim(),t=$('#deT').value;
+    if(c&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)){toast('Revisa el correo: debe tener el formato nombre@dominio','err');return}
+    const ch=[];o.as.forEach(x=>{const r=x.rol==='Director';const f=[[r?'Correo director':'Correo codirector',c,r?x.s.cdir:x.s.ccod],[r?'País director':'País codirector',p,r?x.s.pdir:x.s.pcod],[r?'Tipo director':'Tipo codirector',t,r?x.s.tdir:x.s.tcod]];
+      f.forEach(([campo,val,ant])=>{if(String(val)!==String(ant||'').trim())ch.push({hoja:'Estudiantes',id:x.s.id,nombre:x.s.nombre,campo,valor:val})})});
+    if(!ch.length){ST.dEdit=null;render(false);toast('Sin cambios');return}
+    dsv.disabled=true;dsv.textContent='Guardando…';try{const d=await adminPost({accion:'actualizar',cambios:ch});ST.dEdit=null;ST.bit=null;toast(`Datos de ${esc(o.n)} actualizados en ${o.as.length} registro(s)`);await recargar()}catch(e){toast(esc(e.message),'err');dsv.disabled=false;dsv.textContent='Guardar'}};
   const dq=$('#dfQ');if(dq)dq.oninput=()=>{ST.df.q=dq.value;clearTimeout(ST.dqt);ST.dqt=setTimeout(()=>{render(false);const n=$('#dfQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
   $('#view').querySelectorAll('[data-dfv]').forEach(e=>e.onclick=()=>{ST.df.vin=ST.df.vin===e.dataset.dfv?'':e.dataset.dfv;render(false)});
   const dx=$('#dirXls');if(dx)dx.onclick=exportDirectores;
@@ -576,14 +594,14 @@ directores(L){
   const m={};A.forEach(x=>{const k=norm(x.n);const o=m[k]=m[k]||{n:x.n,t:'',c:'',p:'',dir:0,cod:0,act:0,gra:0,ret:0,lin:new Set(),as:[]};if(x.t!=='Sin dato'&&(!o.t||o.t==='Sin dato'))o.t=x.t;if(!o.t)o.t=x.t;if(x.c&&!o.c)o.c=x.c;if(x.p&&!o.p)o.p=x.p;o.as.push(x)});
   Object.values(m).forEach(o=>{o.ex=o.p&&norm(o.p)!=='colombia'});
   const paises=[...new Set(Object.values(m).map(o=>o.p).filter(Boolean))].sort();
-  const okP=o=>(!F.vin||o.t===F.vin)&&(!F.pais||o.p===F.pais)&&(!F.q||norm(o.n+' '+o.c).includes(norm(F.q)));
+  const okP=o=>(!F.pais||(F.pais==='__ext'?o.ex:o.p===F.pais))&&(!F.q||norm(o.n+' '+o.c).includes(norm(F.q)));
   const okA=x=>(!F.rol||x.rol===F.rol)&&(!F.est||x.s.estado===F.est);
-  const D=Object.values(m).map(o=>{const as=o.as.filter(okA);return {...o,as,dir:as.filter(x=>x.rol==='Director').length,cod:as.filter(x=>x.rol==='Codirector').length,act:as.filter(x=>x.s.estado==='Activo').length,gra:as.filter(x=>x.s.estado==='Graduado').length,ret:as.filter(x=>x.s.estado==='Retirado').length,lin:new Set(as.map(x=>x.s.linea).filter(Boolean))}}).filter(o=>o.as.length&&okP(o)).sort((a,b)=>b.act-a.act||b.as.length-a.as.length||a.n.localeCompare(b.n,'es'));
-  ST.dirD=D;
+  let D=Object.values(m).map(o=>{const as=o.as.filter(okA);return {...o,as,dir:as.filter(x=>x.rol==='Director').length,cod:as.filter(x=>x.rol==='Codirector').length,act:as.filter(x=>x.s.estado==='Activo').length,gra:as.filter(x=>x.s.estado==='Graduado').length,ret:as.filter(x=>x.s.estado==='Retirado').length,lin:new Set(as.map(x=>x.s.linea).filter(Boolean))}}).filter(o=>o.as.length&&okP(o)).sort((a,b)=>b.act-a.act||b.as.length-a.as.length||a.n.localeCompare(b.n,'es'));
+  const D0=D;D=D0.filter(o=>!F.vin||o.t===F.vin);ST.dirD=D;ST.dirAll=m;
   const act=L.filter(s=>s.estado==='Activo');
   const td=sortObj(count(act,s=>vinc(s.tdir)));const tc=sortObj(count(act,s=>s.cod&&norm(s.cod)!=='noaplica'?vinc(s.tcod):'Sin codirector'));
   const C={'Interno - Facultad':'#002060','Interno - Universidad':'#185FA5','Interno - Cátedra':'#378ADD','Externo':'#9EC5EE','Sin codirector':'#C9D2DE','Sin dato':'#E1E6EE'};
-  const cnt=t=>D.filter(o=>o.t===t).length;
+  const cnt=t=>D0.filter(o=>o.t===t).length;
   const roleOf=o=>o.dir&&o.cod?'Director y codirector':o.dir?'Director':'Codirector';
   const studs=(o)=>{const g=(arr)=>arr.map(x=>x.s);return dk(`${o.n}`,[{l:'Activos',s:g(o.as.filter(x=>x.s.estado==='Activo')),cls:'c-act'},{l:'Graduados',s:g(o.as.filter(x=>x.s.estado==='Graduado'))},{l:'Retirados',s:g(o.as.filter(x=>x.s.estado==='Retirado'))}],{col:{h:'Rol',f:s=>o.as.filter(x=>x.s===s).map(x=>x.rol).join(', ')}})};
   return `<div class="grid g3">
@@ -591,18 +609,24 @@ directores(L){
    <div class="card"><h3>Vinculación del director <small>activos</small></h3>${donut(td.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Director ${l}`,[{l:'Activos',s:act.filter(s=>vinc(s.tdir)===l)}],{col:{h:'Director · correo',f:s=>esc(s.dir||'—')+(s.cdir?'<br><span class="muted">'+esc(s.cdir)+'</span>':'')}})})),act.length,'activos')}</div>
    <div class="card"><h3>Codirección <small>activos</small></h3>${donut(tc.map(([l,v])=>({l,v,c:C[l]||'#9AA5B4',d:dk(`Codirección: ${l}`,[{l:'Activos',s:act.filter(s=>(s.cod&&norm(s.cod)!=='noaplica'?vinc(s.tcod):'Sin codirector')===l)}],{col:{h:'Codirector · correo',f:s=>esc(s.cod||'—')+(s.ccod?'<br><span class="muted">'+esc(s.ccod)+'</span>':'')}})})),act.filter(s=>s.cod).length,'con codirector')}</div>
   </div>
-  <div class="card" style="margin-top:14px"><h3>Directorio de directores y codirectores <small>${D.length} personas con los filtros</small>
-   <button class="btn sec" style="float:right;padding:6px 12px" id="dirXls">Descargar Excel</button></h3>
-   <div class="filters" style="margin:6px 0 12px">
-    <select id="dfRol"><option value="">Director y codirector</option>${['Director','Codirector'].map(v=>`<option ${F.rol===v?'selected':''}>${v}</option>`).join('')}</select>
-    <select id="dfVin"><option value="">Toda vinculación</option>${['Interno - Facultad','Interno - Universidad','Interno - Cátedra','Externo','Sin dato'].map(v=>`<option ${F.vin===v?'selected':''}>${v}</option>`).join('')}</select>
-    <select id="dfPais"><option value="">Todos los países</option>${paises.map(v=>`<option ${F.pais===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
-    <select id="dfEst"><option value="">Estudiantes en todos los estados</option>${['Activo','Graduado','Retirado'].map(v=>`<option value="${v}" ${F.est===v?'selected':''}>Estudiantes ${v.toLowerCase()}s</option>`).join('')}</select>
-    <input id="dfQ" placeholder="Buscar nombre o correo" value="${esc(F.q)}" style="min-width:220px">
+  <div class="card" style="margin-top:14px"><h3>Directorio de directores y codirectores <small>${D.length} de ${Object.keys(m).length} personas</small>
+   <span style="float:right;display:flex;gap:8px">${F.rol||F.vin||F.pais||F.est||F.q?'<button class="btn sec" style="padding:6px 12px" id="dfClr">Limpiar filtros</button>':''}<button class="btn sec" style="padding:6px 12px" id="dirXls">Descargar Excel</button></span></h3>
+   <div class="vsel">${[['','Todas','Toda vinculación',D0.length],['Interno - Facultad','Facultad','Internos',cnt('Interno - Facultad')],['Interno - Universidad','Universidad','Internos de otras unidades',cnt('Interno - Universidad')],['Interno - Cátedra','Cátedra','Profesores de cátedra',cnt('Interno - Cátedra')],['Externo','Externos','Otras instituciones',cnt('Externo')],['Sin dato','Sin dato','Vinculación por completar',cnt('Sin dato')]].filter(x=>x[0]!=='Sin dato'||x[3]).map(([v,l,sub,n])=>`<button class="vbox ${F.vin===v?'on':''} ${v==='Sin dato'?'warn':''}" data-dfv="${esc(v)}"><span class="l">${l}</span><span class="v">${n}</span><span class="s">${sub}</span></button>`).join('')}</div>
+   <div class="dfbar">
+    <div class="seg"><span class="sl">Rol</span>${[['','Ambos'],['Director','Director'],['Codirector','Codirector']].map(([v,l])=>`<button class="${F.rol===v?'on':''}" data-dfk="rol" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="seg"><span class="sl">Estudiantes</span>${[['','Todos'],['Activo','Activos'],['Graduado','Graduados'],['Retirado','Retirados']].map(([v,l])=>`<button class="${F.est===v?'on':''}" data-dfk="est" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="seg"><span class="sl">País</span>${[['','Todos'],...(paises.some(p=>norm(p)==='colombia')?[['Colombia','Colombia']]:[]),['__ext','Exterior']].map(([v,l])=>`<button class="${F.pais===v?'on':''}" data-dfk="pais" data-v="${v}">${l}</button>`).join('')}${paises.filter(p=>norm(p)!=='colombia').map(p=>`<button class="${F.pais===p?'on':''}" data-dfk="pais" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    <input id="dfQ" class="dfq" placeholder="Buscar nombre o correo" value="${esc(F.q)}">
    </div>
-   <div class="grid g5" style="margin-bottom:12px">${[['Interno - Facultad','Internos Facultad'],['Interno - Universidad','Internos Universidad'],['Interno - Cátedra','Cátedra'],['Externo','Externos']].map(([t,l])=>`<div class="kpi" style="cursor:pointer" data-dfv="${t}"><div class="l">${l}</div><div class="v">${cnt(t)}</div><div class="s">${D.filter(o=>o.t===t&&o.ex).length} del exterior</div></div>`).join('')}<div class="kpi"><div class="l">Del exterior</div><div class="v">${D.filter(o=>o.ex).length}</div><div class="s">${paises.filter(p=>norm(p)!=='colombia').map(esc).join(' · ')||'—'}</div></div></div>
-   <div class="tbl" style="max-height:620px"><table><thead><tr><th>Nombre</th><th>Rol</th><th>Vinculación</th><th>Correo</th><th>País</th><th>Activos</th><th>Graduados</th><th>Líneas</th><th style="min-width:300px">Estudiantes</th></tr></thead><tbody>
-   ${D.map(d=>`<tr><td><b class="dl" ${studs(d)}>${esc(d.n)}</b></td><td class="small">${roleOf(d)}<br><span class="muted">${d.dir} dir. · ${d.cod} codir.</span></td><td><span class="chip ${d.t==='Externo'?'c-mut':d.t==='Sin dato'?'c-warn':'c-act'}">${esc(d.t)}</span></td><td class="small">${d.c?(d.c.includes('@')?`<a href="mailto:${esc(d.c)}">${esc(d.c)}</a>`:`<span class="chip c-warn">Correo no válido</span> <span class="muted">${esc(d.c)}</span>`):'<span class="chip c-warn">Sin correo</span>'}</td><td class="small">${esc(d.p||'—')}</td><td>${d.act}</td><td>${d.gra}</td><td class="small">${[...d.lin].map(esc).join('<br>')||'—'}</td><td class="small">${d.as.map(x=>`<a href="javascript:void 0" data-id="${esc(x.s.id)}">${esc(x.s.nombre)}</a> <span class="muted">· ${x.rol==='Director'?'dir.':'codir.'} · ${esc(x.s.estado)}</span>`).join('<br>')}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Nadie coincide con estos filtros.</td></tr>'}</tbody></table></div></div>`;
+   ${ST.admin?'<div class="small muted" style="margin:-4px 0 10px">Modo administrador: pulsa «Editar» en una fila para corregir correo, país o vinculación. El cambio se aplica a todos sus estudiantes.</div>':''}
+   <div class="tbl" style="max-height:620px"><table><thead><tr><th>Nombre</th><th>Rol</th><th>Vinculación</th><th>Correo</th><th>País</th><th>Activos</th><th>Graduados</th><th>Líneas</th><th style="min-width:300px">Estudiantes</th>${ST.admin?'<th></th>':''}</tr></thead><tbody>
+   ${D.map(d=>{const ed=ST.admin&&ST.dEdit===norm(d.n);const vinOpts=['Interno - Facultad','Interno - Universidad','Interno - Cátedra','Externo'];
+     return `<tr class="${ed?'edrow':''}"><td><b class="dl" ${studs(d)}>${esc(d.n)}</b></td><td class="small">${roleOf(d)}<br><span class="muted">${d.dir} dir. · ${d.cod} codir.</span></td>
+     <td>${ed?`<select id="deT">${['',...vinOpts].map(v=>`<option ${v===(d.t==='Sin dato'?'':d.t)?'selected':''} value="${v}">${v||'Seleccionar…'}</option>`).join('')}</select>`:`<span class="chip ${d.t==='Externo'?'c-mut':d.t==='Sin dato'?'c-warn':'c-act'}">${esc(d.t)}</span>`}</td>
+     <td class="small">${ed?`<input id="deC" class="inp" value="${esc(d.c)}" placeholder="correo@dominio" style="min-width:230px">`:d.c?(d.c.includes('@')?`<a href="mailto:${esc(d.c)}">${esc(d.c)}</a>`:`<span class="chip c-warn">Correo no válido</span> <span class="muted">${esc(d.c)}</span>`):'<span class="chip c-warn">Sin correo</span>'}</td>
+     <td class="small">${ed?`<input id="deP" class="inp" list="dePl" value="${esc(d.p)}" placeholder="País" style="width:120px"><datalist id="dePl">${['Colombia',...paises].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`:esc(d.p||'—')}</td>
+     <td>${d.act}</td><td>${d.gra}</td><td class="small">${[...d.lin].map(esc).join('<br>')||'—'}</td><td class="small">${d.as.map(x=>`<a href="javascript:void 0" data-id="${esc(x.s.id)}">${esc(x.s.nombre)}</a> <span class="muted">· ${x.rol==='Director'?'dir.':'codir.'} · ${esc(x.s.estado)}</span>`).join('<br>')}</td>
+     ${ST.admin?`<td>${ed?`<div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" id="deSave">Guardar</button><button class="btn sec sm" id="deCancel">Cancelar</button></div>`:`<button class="btn sec sm" data-dedit="${esc(norm(d.n))}">Editar</button>`}</td>`:''}</tr>`}).join('')||`<tr><td colspan="${ST.admin?10:9}" class="empty">Nadie coincide con estos filtros.</td></tr>`}</tbody></table></div></div>`;
 
 },
 alertas(L){
