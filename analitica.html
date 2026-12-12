@@ -112,7 +112,7 @@ a{color:var(--az2)}
 #drawer .pane{position:absolute;right:0;top:0;bottom:0;width:min(980px,100%);background:var(--bg);overflow:auto;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
 .fh{background:linear-gradient(135deg,#002060,#185FA5);color:#fff;padding:20px 24px;position:sticky;top:0;z-index:3}
 .fh h2{margin:0;font-size:1.3rem}.fh .meta{opacity:.85;font-size:13px;margin-top:4px}
-.fh .acts{position:absolute;right:18px;top:18px;display:flex;gap:6px;z-index:5}.fh h2,.fh .meta{padding-right:230px}
+.fh .acts{position:absolute;right:18px;top:18px;display:flex;gap:6px;z-index:5}.fh:not(.fh-logo) h2,.fh:not(.fh-logo) .meta{padding-right:230px}
 .fb{padding:18px 24px;display:grid;gap:14px}
 .tl{display:flex;gap:0;align-items:flex-start;overflow-x:auto;padding:6px 0 2px}
 .tl .st{flex:1;min-width:78px;text-align:center;position:relative;font-size:11.5px;color:var(--mut)}
@@ -138,6 +138,9 @@ footer{margin-top:22px;text-align:center;font-size:11.5px;color:var(--mut);line-
   body.printing .fh{position:static}
   body.printing .acts,.hbtn,nav.tabs,.filters{display:none!important}
   .card{break-inside:avoid}
+  .tl .st{min-width:0}
+  .tl{overflow:visible}
+  .kpis{grid-template-columns:repeat(4,1fr)!important}
 }
 
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -186,6 +189,11 @@ circle[data-drill]:hover{stroke-width:24}
 .dl{color:var(--az2);text-decoration:underline dotted;cursor:pointer}
 .pcard[data-drill]:hover{background:#F5F9FE;border-color:#9EC5EE}
 #drawer .pane.wide{width:min(1280px,100%)}
+.fh.fh-logo{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.fh .fh-lg{background:#fff;border-radius:10px;padding:8px 14px;flex-shrink:0}
+.fh .fh-lg img{height:46px;display:block}
+.fh .fh-t{flex:1;min-width:0;padding-right:260px}
+@media print{.fh .fh-t{padding-right:0}}
 </style>
 </head>
 <body>
@@ -277,6 +285,7 @@ function build(){
   const pk={};ST.plan.forEach(p=>pk[norm(p.a)]=p.a);
   const hit={};rows('Hitos').forEach(r=>hit[sid(g(r,'ID'))]=r);
   const notas={};ST.notasAll=[];rows('Notas').forEach(r=>{const i=sid(g(r,'ID'));const raw=String(g(r,'Nota')).trim();const o={id:i,nom:g(r,'Nombre'),per:String(g(r,'Periodo')).trim(),a:pk[norm(g(r,'Asignatura'))]||g(r,'Asignatura'),n:num(raw),raw:raw===''?'ED':raw};ST.notasAll.push(o);(notas[i]=notas[i]||[]).push(o)});
+  ST.repo=rows('Repositorio');
   ST.proy=rows('Evaluación proyecto');ST.dis=rows('Disertaciones');ST.tes=rows('Evaluación tesis');ST.sub=rows('Subcomisión');ST.eti=rows('Ética');ST.art=rows('Artículos');
   const by=(arr)=>{const m={};arr.forEach(r=>m[sid(g(r,'ID'))]=r);return m};
   const P=by(ST.proy),D=by(ST.dis),T=by(ST.tes),SB=by(ST.sub),E=by(ST.eti);const A={};ST.art.forEach(r=>{const i=sid(g(r,'ID'));(A[i]=A[i]||[]).push(r)});
@@ -286,7 +295,7 @@ function build(){
       convenio:g(r,'Convenio'),cat:g(r,'Categoría decano'),linea:g(r,'Línea de investigación'),dir:g(r,'Director de tesis'),tdir:g(r,'Tipo director'),cdir:g(r,'Correo director'),pdir:g(r,'País director'),
       cod:g(r,'Codirector'),tcod:g(r,'Tipo codirector'),ccod:g(r,'Correo codirector'),pcod:g(r,'País codirector'),titulo:g(r,'Título de la investigación'),
       ci:g(r,'Correo institucional'),cp:g(r,'Correo personal'),tel:g(r,'Teléfono'),obs:g(r,'Observaciones'),lplan:g(r,'Enlace plan de estudios'),lexp:g(r,'Enlace expediente'),
-      h,notas:(notas[id]||[]).sort((a,b)=>a.per<b.per?-1:1),P:P[id],D:D[id],T:T[id],SB:SB[id],E:E[id],A:A[id]||[]};
+      pubs:pubsDe(g(r,'Nombre')),h,notas:(notas[id]||[]).sort((a,b)=>a.per<b.per?-1:1),P:P[id],D:D[id],T:T[id],SB:SB[id],E:E[id],A:A[id]||[]};
     // mejor nota por asignatura
     s.best={};s.notas.forEach(n=>{const b=s.best[n.a];if(n.n!=null){if(!b||b.n==null||n.n>b.n)s.best[n.a]={n:n.n,per:n.per}}else if(!b)s.best[n.a]={n:null,raw:n.raw,per:n.per}});
     const nums=s.notas.filter(n=>n.n!=null&&n.n>0).map(n=>n.n);s.prom=nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null;
@@ -304,6 +313,15 @@ function build(){
   ST.est.forEach(s=>s.alerts=alertas(s));
 }
 
+function tk(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z]+/).filter(x=>x&&!['de','del','la','los','las','y'].includes(x))}
+function pubsDe(nombre){
+  const t=tk(nombre);if(t.length<3||!ST.repo||!ST.repo.length)return[];const[s1,s2,g1]=t;
+  return ST.repo.filter(r=>{const edu=/educaci/i.test(g(r,'Programa'))&&!/innovaci/i.test(g(r,'Programa'));
+    return String(g(r,'Autores')).split(/[;\/]/).some(a=>{const at=new Set(tk(a));if(!at.has(s1))return false;
+      return edu?(at.has(g1)||at.has(s2)||at.has(g1[0])):(at.has(s2)&&at.has(g1))})})
+   .map(r=>({titulo:g(r,'Título'),anio:g(r,'Año'),revista:g(r,'Revista'),cuartil:g(r,'Cuartil'),doi:g(r,'DOI'),url:g(r,'URL'),programa:g(r,'Programa'),id:g(r,'ID')}))
+   .sort((a,b)=>String(b.anio).localeCompare(String(a.anio)));
+}
 function hitoStates(s){
   const h=s.h,gr=s.estado==='Graduado',o={};
   o.plan=s.avance>=1||gr?2:(s.aprob>0?1:0);
@@ -311,7 +329,7 @@ function hitoStates(s){
   o.proy=pr.startsWith('aprobado')||gr?2:(pr==='enevaluacion'?1:0);
   o.dis=SI(g(h,'Disertó'))||g(h,'Resultado disertación')||gr||pr==='aprobadocondisertacion'?2:0;
   const pa=norm(g(h,'Pasantía'));const pn=s.best['Pasantía internacional'];o.pas=pa==='finalizada'||gr||(pn&&pn.n!=null&&pn.n>=ST.min)?2:(pa==='endesarrollo'?1:0);
-  o.a1=SI(g(h,'Artículo 1'))||gr?2:0;o.a2=SI(g(h,'Artículo 2'))||gr?2:0;o.pon=SI(g(h,'Ponencia'))||gr?2:0;
+  const np=(s.pubs||[]).length;o.a1=SI(g(h,'Artículo 1'))||np>=1||gr?2:0;o.a2=SI(g(h,'Artículo 2'))||np>=2||gr?2:0;o.pon=SI(g(h,'Ponencia'))||gr?2:0;
   o.tes=SI(g(h,'Tesis entregada'))||gr?2:0;if(o.tes===2&&!gr&&!SI(g(h,'Evaluaciones tesis recibidas')))o.tes=2;
   o.def=SI(g(h,'Defensa'))||gr?2:(o.tes===2?1:0);
   return o;
@@ -425,7 +443,7 @@ resumen(L){
     ins.push(`<b>${act.length}</b> estudiantes activos con un avance promedio del plan de <b>${Math.round(avg*100)}%</b>; ${act.filter(s=>s.avance>=1).length} ya culminaron las 18 asignaturas.`);
     if(perm.length)ins.push(`<b class="dl" ${dk('Riesgo de permanencia',[{l:'Activos con alerta de permanencia',s:perm}],{col:{h:'Alerta',f:s=>s.alerts.filter(a=>a.cat==='Permanencia').map(a=>esc(a.txt)).join('<br>')}})}>${perm.length}</b> activos presentan riesgo de permanencia (semestre de gracia, prórroga o más de ${ST.dur} semestres): priorizar plan de cierre con sus directores.`);
     const pasL=act.filter(s=>s.hs.pas<2&&(s.sems||0)>=5),pas=pasL.length;if(pas)ins.push(`<b class="dl" ${dk('Pasantía internacional sin finalizar (desde 5.º semestre)',[{l:'En desarrollo',s:pasL.filter(s=>s.hs.pas===1),cls:'c-warn'},{l:'Pendiente',s:pasL.filter(s=>s.hs.pas===0),cls:'c-bad'}])}>${pas}</b> activos desde el 5.º semestre aún no finalizan la pasantía internacional: requisito crítico para la defensa.`);
-    const a1=act.filter(s=>s.hs.a1===2).length;ins.push(`Producción: <b class="dl" ${dk('Primer artículo',[{l:'Sin primer artículo reportado',s:act.filter(s=>s.hs.a1<2),cls:'c-bad'},{l:'Con primer artículo',s:act.filter(s=>s.hs.a1===2),cls:'c-ok'}])}>${pct(a1,act.length)}%</b> de los activos reporta el primer artículo y <b>${pct(act.filter(s=>s.hs.a2===2).length,act.length)}%</b> el segundo (<span class="dl" ${dk('Segundo artículo',[{l:'Sin segundo artículo',s:act.filter(s=>s.hs.a2<2),cls:'c-bad'},{l:'Con segundo artículo',s:act.filter(s=>s.hs.a2===2),cls:'c-ok'}])}>ver lista</span>); insumo directo para el factor de investigación del CNA.`);
+    const a1=act.filter(s=>s.hs.a1===2).length;ins.push(`Producción${ST.repo&&ST.repo.length?' (matriz + Repositorio de Producción Científica)':''}: <b class="dl" ${dk('Primer artículo',[{l:'Sin primer artículo',s:act.filter(s=>s.hs.a1<2),cls:'c-bad'},{l:'Con primer artículo',s:act.filter(s=>s.hs.a1===2),cls:'c-ok'}],{col:{h:'Publicaciones en Repositorio',f:s=>s.pubs.length?s.pubs.map(x=>esc(x.anio+' · '+x.revista)).join('<br>'):'<span class="muted">0</span>'}})}>${pct(a1,act.length)}%</b> de los activos reporta el primer artículo y <b>${pct(act.filter(s=>s.hs.a2===2).length,act.length)}%</b> el segundo (<span class="dl" ${dk('Segundo artículo',[{l:'Sin segundo artículo',s:act.filter(s=>s.hs.a2<2),cls:'c-bad'},{l:'Con segundo artículo',s:act.filter(s=>s.hs.a2===2),cls:'c-ok'}])}>ver lista</span>); insumo directo para el factor de investigación del CNA.`);
     if(crit)ins.push(`<b class="dl" ${dk('Alertas críticas',[{l:'Activos con alertas críticas',s:act.filter(s=>s.alerts.some(a=>a.sev==='cr'))}],{col:{h:'Alertas críticas',f:s=>s.alerts.filter(a=>a.sev==='cr').map(a=>esc(a.txt)).join('<br>')}})}>${crit}</b> estudiantes con alertas críticas. Revisa la pestaña <b>Alertas</b>.`);
   }
   if(!ST.f.estado||ST.f.estado!=='Activo'){if(grad+ret)ins.push(`Histórico del programa: <b class="dl" ${dk('Graduados',[{l:'Graduados',s:all.filter(s=>s.estado==='Graduado')}],{col:{h:'Resultado tesis',f:s=>esc(g(s.h,'Resultado tesis')||'—')}})}>${grad}</b> graduados y <b class="dl" ${dk('Retirados',[{l:'Retirados',s:all.filter(s=>s.estado==='Retirado')}])}>${ret}</b> retirados; eficiencia terminal sobre casos cerrados: <b>${pct(grad,grad+ret)}%</b>.`)}
@@ -591,9 +609,9 @@ function ficha(id,back){$('#pane').classList.remove('wide');
   const link=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
   const P=s.P,T=s.T,D=s.D,SB=s.SB;
   const cls=c=>{if(!c)return['#F5F7FA','#B5BECB','—'];if(c.n==null)return norm(c.raw)==='ed'?['#FBF0DC','#8A560F','ED · en desarrollo']:['#F5F7FA','#5D6B80',esc(c.raw)];const n=c.n;if(n<ST.min)return['#FCE6E6','#B42F2E',fmt1(n)];return n>=4.5?['#185FA5','#fff',fmt1(n)]:n>=4?['#9EC5EE','#1B2433',fmt1(n)]:['#DCE9F7','#1B2433',fmt1(n)]};
-  $('#pane').innerHTML=`<div class="fh"><div class="acts">${back&&ST.lastDrill?'<button class="hbtn" onclick="showDrill(ST.lastDrill)">← Volver al detalle</button>':''}<button class="hbtn" onclick="printFicha()">Imprimir / PDF</button><button class="hbtn" onclick="closeF()">✕</button></div>
-   <div class="small" style="opacity:.8;text-transform:uppercase;letter-spacing:.08em">Ficha 360° del estudiante</div>
-   <h2>${esc(s.nombre)}</h2><div class="meta">ID ${esc(s.id)} · ${esc(s.estado)} · Cohorte ${esc(s.cohorte||'—')}${s.anio?' · '+esc(s.anio)+' · '+esc(s.sem):''}${s.esp?' · '+esc(s.esp):''}</div></div>
+  $('#pane').innerHTML=`<div class="fh fh-logo"><div class="fh-lg"><img src="data:image/png;base64,${LOGO_B64}" alt="Universidad de La Sabana"></div><div class="acts">${back&&ST.lastDrill?'<button class="hbtn" onclick="showDrill(ST.lastDrill)">← Volver al detalle</button>':''}<button class="hbtn" onclick="printFicha()">Imprimir / PDF</button><button class="hbtn" onclick="closeF()">✕</button></div>
+   <div class="fh-t"><div class="small" style="opacity:.8;text-transform:uppercase;letter-spacing:.08em">Ficha 360° del estudiante · Doctorado en Educación</div>
+   <h2>${esc(s.nombre)}</h2><div class="meta">ID ${esc(s.id)} · ${esc(s.estado)} · Cohorte ${esc(s.cohorte||'—')}${s.anio?' · '+esc(s.anio)+' · '+esc(s.sem):''}${s.esp?' · '+esc(s.esp):''} · Fecha de consulta: ${today.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}</div></div></div>
   <div class="fb">
    <div class="kpis" style="margin:0">
     <div class="kpi"><div class="l">Avance del plan</div><div class="v">${Math.round(s.avance*100)}%</div><div class="s">${s.aprob} de ${ST.plan.length} aprobadas${s.ed.length?` · ${s.ed.length} en desarrollo`:''}</div></div>
@@ -611,10 +629,13 @@ function ficha(id,back){$('#pane').classList.remove('wide');
    </div>
    <div class="card"><h3>Plan de estudios <small>nota más alta por asignatura</small></h3><div class="pg">${ST.plan.map(p=>{const[b,c,t]=cls(s.best[p.a]);return `<div style="background:${b};color:${c}" title="${esc(p.a)}"><span>${esc(SHORT[p.a]||p.a)}</span><b>${t}</b></div>`}).join('')}</div></div>
    <div class="grid g2">
-    <div class="card"><h3>Evaluación del proyecto</h3>${P?kv([['Entrega',fdate(g(P,'Fecha entrega'))],['Evaluador 1',esc(g(P,'Evaluador 1'))+' · '+esc(g(P,'Resultado 1')||'—')],['Evaluador 2',esc(g(P,'Evaluador 2'))+' · '+esc(g(P,'Resultado 2')||'—')],['Disertación',D?fdate(g(D,'Fecha disertación'))+' · '+esc(g(D,'Resultado')||'—'):esc(g(P,'Resultado disertación'))]]):'<div class="muted">Sin registro</div>'}
-     ${SB?`<div style="margin-top:12px" class="small"><b>Subcomisión ${fdate(g(SB,'Fecha subcomisión'))}:</b> ${[g(SB,'Aprobado 1'),g(SB,'Aprobado 2')].filter(Boolean).map(esc).join(', ')||'—'}${g(SB,'Opcional 1')?` · Opcionales: ${[g(SB,'Opcional 1'),g(SB,'Opcional 2')].filter(Boolean).map(esc).join(', ')}`:''}</div>`:''}</div>
+    <div class="card"><h3>Evaluación del proyecto</h3>${SB&&g(SB,'Fecha subcomisión')?`<div class="small muted" style="margin:-4px 0 10px">Evaluadores designados por la Subcomisión en sesión del ${fdate(g(SB,'Fecha subcomisión'))}</div>`:''}${P?kv([['Entrega',fdate(g(P,'Fecha entrega'))],['Evaluador 1',esc(g(P,'Evaluador 1')||'—')+(g(P,'Calificación 1')&&!/^1\/\d+\/1900$/.test(g(P,'Calificación 1'))?' · '+esc(g(P,'Calificación 1')):'')+'<div class="muted">'+esc(g(P,'Resultado 1')||'Sin concepto')+'</div>'],['Evaluador 2',esc(g(P,'Evaluador 2')||'—')+(g(P,'Calificación 2')&&!/^1\/\d+\/1900$/.test(g(P,'Calificación 2'))?' · '+esc(g(P,'Calificación 2')):'')+'<div class="muted">'+esc(g(P,'Resultado 2')||'Sin concepto')+'</div>'],['Disertación',D?fdate(g(D,'Fecha disertación'))+' · '+esc(g(D,'Resultado')||'—'):esc(g(P,'Resultado disertación'))]]):'<div class="muted">Sin registro</div>'}
+</div>
     <div class="card"><h3>Tesis y producción</h3>${T?kv([1,2,3].filter(k=>g(T,'Jurado '+k)).map(k=>['Jurado '+k,esc(g(T,'Jurado '+k))+' · '+esc(g(T,'Calificación '+k)||'')+' '+esc(g(T,'Resultado '+k)||'')]).concat([['Defensa',fdate(g(T,'Fecha defensa'))+' · '+esc(g(T,'Resultado defensa')||'')]])):'<div class="muted small">Sin registro de evaluación de tesis</div>'}
-     <div style="margin-top:10px">${s.A.length?s.A.map(a=>`<div class="small" style="margin:5px 0"><b>${esc(g(a,'Título')||'Artículo')}</b><br><span class="muted">${esc(g(a,'Etapa'))}${g(a,'Revista')?' · '+esc(g(a,'Revista')):''}</span></div>`).join(''):`<div class="small muted">Artículo 1: ${sv('a1')===2?'Sí':'No'} · Artículo 2: ${sv('a2')===2?'Sí':'No'} · Ponencia: ${sv('pon')===2?'Sí':'No'}</div>`}</div></div>
+     <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><div class="small" style="font-weight:600;color:var(--az);margin-bottom:6px">Publicaciones registradas en el Repositorio <span class="muted" style="font-weight:400">(${s.pubs.length})</span></div>
+      ${s.pubs.length?s.pubs.map(x=>`<div class="small" style="margin:7px 0"><b>${esc(x.titulo)}</b><br><span class="muted">${esc(x.anio)} · ${esc(x.revista||'')}${x.cuartil?` · <span class="chip c-act">${esc(x.cuartil)}</span>`:''}${/innovaci/i.test(x.programa)?' · registrada en DieTic':''}</span>${x.doi||x.url?`<br><a href="${esc(x.url||('https://doi.org/'+x.doi))}" target="_blank" rel="noopener">${esc(x.doi?('DOI '+x.doi):'Ver publicación')}</a>`:''}</div>`).join(''):`<div class="small muted">${ST.repo&&ST.repo.length?'Sin publicaciones registradas en el Repositorio.':'Repositorio no conectado.'}</div>`}
+      ${s.A.length?`<div class="small" style="font-weight:600;color:var(--az);margin:12px 0 6px">Artículos en proceso (reporte del estudiante)</div>${s.A.map(a=>`<div class="small" style="margin:5px 0"><b>${esc(g(a,'Título')||'Artículo')}</b><br><span class="muted">${esc(g(a,'Etapa'))}${g(a,'Revista')?' · '+esc(g(a,'Revista')):''}</span></div>`).join('')}`:''}
+      <div class="small muted" style="margin-top:10px">Artículo 1: ${sv('a1')===2?'Sí':'No'} · Artículo 2: ${sv('a2')===2?'Sí':'No'} · Ponencia: ${sv('pon')===2?'Sí':'No'}</div></div></div>
    </div>
   </div>`;
   $('#pane').querySelectorAll('.pv').forEach(e=>e.classList.toggle('pv',ST.priv));
@@ -898,7 +919,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-drill]');
 /* ================= tooltip ================= */
 const tip=$('#tip');
 document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.innerHTML=t.dataset.tip;tip.style.display='block'});
-document.addEventListener('mousemove',e=>{if(tip.style.display==='block'){const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-10)+'px';tip.style.top=(e.clientY+16)+'px'}});
+document.addEventListener('mousemove',e=>{if(tip.style.display==='block'){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+16;if(x+w>innerWidth-10)x=Math.max(10,e.clientX-w-14);if(y+h>innerHeight-10)y=Math.max(10,e.clientY-h-12);tip.style.left=x+'px';tip.style.top=y+'px'}});
 
 /* ================= carga ================= */
 function msg(t,k='err'){const m=$('#lmsg');m.className='msg '+k;m.innerHTML=t}
