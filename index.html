@@ -322,6 +322,11 @@ footer{background:var(--azul);padding:24px 48px}
 @media(max-width:900px){.pilares{grid-template-columns:1fr}.span2{grid-column:auto}.reloj{order:3}}
 @media(max-width:680px){.reloj{width:100%}}
 @media(max-width:480px){.hero-title{font-size:30px}.filtro{width:100%}.filtro button{flex:1;padding:8px 6px;font-size:11.5px}}
+.tools.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tool-row.destacada{background:var(--azul-light);box-shadow:inset 3px 0 0 var(--azul3)}
+.c-new{background:var(--azul);color:#fff}
+.c-old{background:#FFF4D6;color:#8A5A00}
+@media(max-width:1000px){.tools.grid3{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.pulso{animation:none}.pilar{transition:none}}
 </style>
 </head>
@@ -372,7 +377,7 @@ footer{background:var(--azul);padding:24px 48px}
 <footer>
   <div class="footer-inner">
     <div class="footer-left"><strong style="color:rgba(255,255,255,0.85)">Facultad de Educación · Universidad de La Sabana</strong><br>Coordinación Académica de Doctorados · Coordinación de Maestrías, Región Cundinamarca</div>
-    <div class="footer-right">NEXO Doctoral · Versión 2.0 · Octubre de 2026<a class="admin-link" href="claves/" title="Administración" rel="nofollow">&#128274; Admin</a></div>
+    <div class="footer-right">NEXO Doctoral · Versión 2.1 · Diciembre de 2026<a class="admin-link" href="claves/" title="Administración" rel="nofollow">&#128274; Admin</a></div>
   </div>
 </footer>
 <script>
@@ -382,7 +387,7 @@ const FRENTES = [
   { id: 'documentos', tag: 'Gestión documental', nombre: 'NEXO Documentos', acento: 'accent-azul', icono: 'ic-azul', svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', desc: 'Generación, firma digital y distribución de documentos y comunicaciones institucionales.' },
   { id: 'evalua', tag: 'Evaluación académica', nombre: 'NEXO Evalúa', acento: 'accent-verde', icono: 'ic-verde', svg: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>', desc: 'Evaluación por competencias con lógica en cascada: RPA → competencia → asignatura.' },
   { id: 'investiga', tag: 'Seguimiento investigativo', nombre: 'NEXO Investiga', acento: 'accent-aqua', icono: 'ic-aqua', svg: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', desc: 'Producción científica y comunidad académica que ha acompañado las tesis de ambos doctorados.' },
-  { id: 'analitica', tag: 'Analítica Estratégica · Toma de decisiones directivas', nombre: 'Dashboard Analítico Doctoral — Vista Ejecutiva', acento: 'accent-full', icono: 'ic-azul', svg: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><rect x="2" y="20" width="20" height="2" rx="1"/>', desc: 'Indicadores clave de gestión académica: deserción, tiempos de grado, cohortes activas y rendimiento por programa. Diseñado para toma de decisiones directivas.', ancho: true, grid2: true }
+  { id: 'analitica', tag: 'Analítica Estratégica · Toma de decisiones directivas', nombre: 'Dashboard Analítico Doctoral — Vista Ejecutiva', acento: 'accent-full', icono: 'ic-azul', svg: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><rect x="2" y="20" width="20" height="2" rx="1"/>', desc: 'Indicadores clave de gestión académica: deserción, tiempos de grado, cohortes activas, alertas tempranas y rendimiento por programa. Diseñado para toma de decisiones directivas.', ancho: true, grid2: true }
 ];
 const HERRAMIENTAS = [
   { frente: 'documentos', nombre: 'Asistente de Cartas y Certificaciones', sub: 'Cartas · Certificados · Actas doctorales', prog: ['edu', 'tic'], estado: 'activo', publico: false, url: 'https://alejandrapaz64-web.github.io/Asistente-de-Cartas-y-Certificaciones/' },
@@ -391,8 +396,9 @@ const HERRAMIENTAS = [
   { frente: 'evalua', nombre: 'Doctorado en Educación', sub: 'Reporte de Asesorías de Tesis', prog: ['edu'], estado: 'activo', publico: false, url: 'https://alejandrapaz64-web.github.io/portal-doctoral-/asesorias/' },
   { frente: 'investiga', nombre: 'Directorio Académico', sub: 'Jurados, directores y codirectores de tesis', prog: ['edu', 'tic'], estado: 'activo', publico: true, url: 'https://alejandrapaz64-web.github.io/directorio-academico/' },
   { frente: 'investiga', nombre: 'Repositorio de Producción Científica', sub: 'Ambos doctorados · tema · autor · año', prog: ['edu', 'tic'], estado: 'activo', publico: true, url: 'https://alejandrapaz64-web.github.io/Produccion-Cientifica-DIETIC/' },
-  { frente: 'analitica', nombre: 'Dashboard — Doctorado en Educación', sub: 'KPIs · Cohortes · Seguimiento ejecutivo', prog: ['edu'], estado: 'activo', publico: false, url: 'https://app.powerbi.com/view?r=eyJrIjoiZWZlOTdmMzEtMTkwMS00NGIzLWE4NjYtOWE0ZmEwODM1ZDg4IiwidCI6ImFjYTUxNjMxLTAwZmUtNDkwZC05MWFiLTE2M2VmODcyNjBlZSIsImMiOjR9' },
-  { frente: 'analitica', nombre: 'Dashboard — Doctorado en Innovación Educativa con uso de TIC', sub: 'Actualizando', prog: ['tic'], estado: 'preliminar', publico: false, url: 'https://app.powerbi.com/view?r=eyJrIjoiZDMxOTNlN2UtYmEzZi00Y2JmLTg2MzYtYjFjMzBhOGJiMmI3IiwidCI6ImFjYTUxNjMxLTAwZmUtNDkwZC05MWFiLTE2M2VmODcyNjBlZSIsImMiOjR9' }
+  { frente: 'analitica', nombre: 'NEXO 360 — Doctorado en Educación', sub: 'Estudiantes · Notas · Hitos · Alertas · Administración', prog: ['edu'], estado: 'activo', publico: false, nuevo: true, url: 'https://alejandrapaz64-web.github.io/portal-doctoral-/analitica.html' },
+  { frente: 'analitica', nombre: 'Power BI — Doctorado en Educación', sub: 'Versión anterior · consulta histórica', prog: ['edu'], estado: 'activo', publico: false, anterior: true, url: 'https://app.powerbi.com/view?r=eyJrIjoiZWZlOTdmMzEtMTkwMS00NGIzLWE4NjYtOWE0ZmEwODM1ZDg4IiwidCI6ImFjYTUxNjMxLTAwZmUtNDkwZC05MWFiLTE2M2VmODcyNjBlZSIsImMiOjR9' },
+  { frente: 'analitica', nombre: 'Power BI — Doctorado en Innovación Educativa con uso de TIC', sub: 'Actualizando', prog: ['tic'], estado: 'preliminar', publico: false, url: 'https://app.powerbi.com/view?r=eyJrIjoiZDMxOTNlN2UtYmEzZi00Y2JmLTg2MzYtYjFjMzBhOGJiMmI3IiwidCI6ImFjYTUxNjMxLTAwZmUtNDkwZC05MWFiLTE2M2VmODcyNjBlZSIsImMiOjR9' }
 ];
 let filtro = 'todos';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -400,9 +406,9 @@ const etiquetaProg = p => p.length > 1 ? 'Ambos programas' : p[0] === 'edu' ? 'D
 
 function herramienta(h) {
   const dot = h.estado === 'activo' ? 'dot-verde' : h.estado === 'preliminar' ? 'dot-pre' : 'dot-off';
-  const chips = `<span class="chip c-prog">${etiquetaProg(h.prog)}</span><span class="chip ${h.publico ? 'c-pub' : 'c-int'}">${h.publico ? 'Público' : 'Interno'}</span>`;
+  const chips = `${h.nuevo ? '<span class="chip c-new">Nuevo</span>' : ''}<span class="chip c-prog">${etiquetaProg(h.prog)}</span><span class="chip ${h.publico ? 'c-pub' : 'c-int'}">${h.publico ? 'Público' : 'Interno'}</span>${h.anterior ? '<span class="chip c-old">Versión anterior</span>' : ''}`;
   const boton = h.estado === 'proximo' || !h.url ? '<span class="btn btn-soon">Próximamente</span>' : `<a class="btn btn-azul" href="${esc(h.url)}" target="_blank" rel="noopener" aria-label="Abrir ${esc(h.nombre)}">Abrir ${EXT}</a>`;
-  return `<div class="tool-row"><div class="tool-info"><div class="tool-dot ${dot}"></div><div><div class="tool-name">${esc(h.nombre)}</div><div class="tool-sub">${esc(h.sub)}</div><div class="chips">${chips}</div></div></div>${boton}</div>`;
+  return `<div class="tool-row${h.nuevo ? ' destacada' : ''}"><div class="tool-info"><div class="tool-dot ${dot}"></div><div><div class="tool-name">${esc(h.nombre)}</div><div class="tool-sub">${esc(h.sub)}</div><div class="chips">${chips}</div></div></div>${boton}</div>`;
 }
 
 function pintar() {
@@ -411,7 +417,7 @@ function pintar() {
     const lista = visibles.filter(h => h.frente === f.id);
     return `<section class="pilar${f.ancho ? ' pilar-full' : ''}"><div class="pilar-accent ${f.acento}"></div>
 <div class="pilar-header"><div class="pilar-icon ${f.icono}"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${f.svg}</svg></div><div><div class="pilar-tag">${f.tag}</div><h2 class="pilar-nombre">${f.nombre}</h2></div></div>
-<div class="pilar-body"><div class="pilar-desc"><p>${f.desc}</p>${f.genera ? `<div class="genera">${f.genera.map(g => `<span>${g}</span>`).join('')}</div>` : ''}</div><div class="tools${f.grid2 && lista.length > 1 ? ' grid2' : ''}">${lista.length ? lista.map(herramienta).join('') : '<div class="vacio-prog">Sin herramientas para este programa por ahora.</div>'}</div></div></section>`;
+<div class="pilar-body"><div class="pilar-desc"><p>${f.desc}</p>${f.genera ? `<div class="genera">${f.genera.map(g => `<span>${g}</span>`).join('')}</div>` : ''}</div><div class="tools${f.grid2 && lista.length > 2 ? ' grid3' : f.grid2 && lista.length > 1 ? ' grid2' : ''}">${lista.length ? lista.map(herramienta).join('') : '<div class="vacio-prog">Sin herramientas para este programa por ahora.</div>'}</div></div></section>`;
   }).join('');
   const activos = HERRAMIENTAS.filter(h => h.estado === 'activo').length;
   const desarrollo = HERRAMIENTAS.length - activos;
