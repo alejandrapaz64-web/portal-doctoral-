@@ -457,6 +457,7 @@ function render(full=true){
   const dq=$('#dfQ');if(dq)dq.oninput=()=>{ST.df.q=dq.value;clearTimeout(ST.dqt);ST.dqt=setTimeout(()=>{render(false);const n=$('#dfQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
   $('#view').querySelectorAll('[data-dfv]').forEach(e=>e.onclick=()=>{ST.df.vin=ST.df.vin===e.dataset.dfv?'':e.dataset.dfv;render(false)});
   const dx=$('#dirXls');if(dx)dx.onclick=exportDirectores;
+  const mf=$('#mxFile');if(mf)mf.onchange=e=>e.target.files[0]&&prepMatriz(e.target.files[0]);const md=$('#mxDl');if(md)md.onclick=dlMatriz;
   $('#view').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ST.sort={k,d:ST.sort.k===k?-ST.sort.d:1};render(false)});
   document.body.classList.toggle('priv',ST.priv);
   if(ST.tab==='admin')bindAdmin();
@@ -653,8 +654,8 @@ plan(L){
   const tot=P.reduce((a,p)=>a+p.cr,0);
   return `<div class="grid g4" style="margin-bottom:14px">
    <div class="kpi dk"><div class="l">Créditos del plan</div><div class="v">${tot}</div><div class="s">${P.length} asignaturas</div></div>
-   <div class="kpi"><div class="l">Fundamentación</div><div class="v">${P.filter(p=>/fundam/i.test(p.c)).reduce((a,p)=>a+p.cr,0)}</div><div class="s">créditos</div></div>
-   <div class="kpi"><div class="l">Formación investigativa</div><div class="v">${P.filter(p=>/invest/i.test(p.c)).reduce((a,p)=>a+p.cr,0)}</div><div class="s">créditos</div></div>
+   <div class="kpi" style="cursor:help" data-tip="${esc((()=>{const L=P.filter(p=>/fundam/i.test(p.c));return '<b>Fundamentación · '+L.length+' asignaturas</b><br>'+L.map(p=>p.a+' · '+p.y+' · '+p.cr+' cr.').join('<br>')})())}"><div class="l">Fundamentación</div><div class="v">${P.filter(p=>/fundam/i.test(p.c)).reduce((a,p)=>a+p.cr,0)}</div><div class="s">créditos</div></div>
+   <div class="kpi" style="cursor:help" data-tip="${esc((()=>{const L=P.filter(p=>/invest/i.test(p.c));return '<b>Formación investigativa · '+L.length+' asignaturas</b><br>'+L.map(p=>p.a+' · '+p.y+' · '+p.cr+' cr.').join('<br>')})())}"><div class="l">Formación investigativa</div><div class="v">${P.filter(p=>/invest/i.test(p.c)).reduce((a,p)=>a+p.cr,0)}</div><div class="s">créditos</div></div>
    <div class="kpi"><div class="l">Plan oficial</div>${(()=>{const l=enlaces().find(x=>x.p==='Enlace plan de estudios');return l.u?`<div class="s" style="margin:8px 0 10px;line-height:1.5">Plan de estudios publicado en la página de la Universidad.</div><a class="btn" style="display:inline-block;text-decoration:none;padding:8px 14px" href="${esc(l.u)}" target="_blank" rel="noopener">Ver plan oficial ↗</a>`:'<div class="s muted" style="margin-top:8px;line-height:1.5">Agrega el enlace en la hoja «Parámetros» (fila «Enlace plan de estudios»).</div>'})()}</div>
   </div>
   <div class="grid" style="grid-template-columns:repeat(${years.length},minmax(0,1fr))">${years.map(y=>`<div class="card"><h3>${esc(y)} <small>${P.filter(p=>p.y===y).reduce((a,p)=>a+p.cr,0)} créditos</small></h3>
@@ -715,6 +716,91 @@ $('#drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeF()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeF()});
 
 /* ================= exportar ================= */
+const CMAP={"fw": {"seminariolineai": "Seminario de línea I", "epistemologiadelascienciassociales": "Epistemología de las ciencias sociales", "investigacioneneducacion": "Investigación en educación", "seminariolineaii": "Seminario de línea II", "globalizacioncomunicacionyeducacion": "Globalización, comunicación y educación", "personaeducacionycultura": "Persona, educación y cultura", "institucionessociales": "Instituciones sociales", "tesisii": "Tesis II", "dinamicassocialesypoliticaseneducacion": "Dinámicas sociales y políticas en educación", "tesisi": "Tesis I", "identidadculturaldelainstitucioneducativa": "Identidad cultural de la institución educativa", "famliasociedadyeducacion": "Familia, sociedad y educación", "seminariocomplementarioi": "Seminario complementario I", "seminariolineaiii": "Seminario de línea III", "tesisiii": "Tesis III", "pasantiainternacional": "Pasantía internacional", "tesisiv": "Tesis IV", "seminariocomplementarioii": "Seminario complementario II"}, "rev": {"Seminario de línea I": ["SEMINARIO LINEA I", "670068", "Seminario línea I", "670068", "Seminario línea I"], "Epistemología de las ciencias sociales": ["EPISTEMOLOGIA DE LAS CIENCIAS", "670067", "Epistemología de las ciencias sociales", "670067", "Epistemología de las ciencias sociales"], "Investigación en educación": ["INVESTIGACION EN EDUCACION", "670073", "Investigación en Educación", "670073", "Investigación en Educación"], "Seminario de línea II": ["SEMINARIO LINEA II", "670074", "Seminario línea II", "670074", "Seminario línea II"], "Globalización, comunicación y educación": ["GLOBALIZ. COMUNIC. Y EDUCA", "670066", "Globalización, comunicación y educación", "670066", "Globalización, comunicación y educación"], "Persona, educación y cultura": ["PERSONA EDUC Y CULTURA", "670064", "Persona, educación y cultura", "670064", "Persona, educación y cultura"], "Instituciones sociales": ["INSTITUCIONES SOCIALES", "670065", "Instituciones Sociales", "670065", "Instituciones Sociales"], "Tesis II": ["TESIS II", "670075", "TESIS II", "670075", "TESIS II"], "Dinámicas sociales y políticas en educación": ["DINAM. SOC.Y POLI. EN EDUCA.", "670072", "Dinámicas sociales y políticas en educación", "670072", "Dinámicas sociales y políticas en educación"], "Tesis I": ["TESIS I", "670069", "TESIS I", "670069", "TESIS I"], "Identidad cultural de la institución educativa": ["IDENT. CULT. DE LAS INST. EDUC", "670071", "Identidad cultural de la institución educativa", "670071", "Identidad cultural de la institución educativa"], "Familia, sociedad y educación": ["FAMILIA SOCIEDAD Y EDUCACION", "670070", "Famlia, sociedad y educación", "670070", "Famlia, sociedad y educación"], "Seminario complementario I": ["SEMINARIO COMPLEMENTARIO I", "670080", "Seminario Complementario I", "670080", "Seminario Complementario I"], "Seminario de línea III": ["SEMINARIO LINEA III", "670076", "Seminario línea III", "670076", "Seminario línea III"], "Tesis III": ["TESIS III", "670077", "TESIS III", "670077", "TESIS III"], "Pasantía internacional": ["Pasantía internacional", "670078", "Pasantía internacional", "670078", "Pasantía internacional"], "Tesis IV": ["TESIS IV", "670079", "TESIS IV", "670079", "TESIS IV"], "Seminario complementario II": ["SEMINARIO COMPLEMENTARIO II", "670081", "Seminario Complementario II", "670081", "Seminario Complementario II"]}};
+async function prepMatriz(file){ST.mx={name:file.name};render(false);try{await ensureXLSX();
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  const need=['Proceso estudiantes','Consolidado Notas a 2024-II','Avance académico'];const miss=need.filter(n=>!wb.Sheets[n]);
+  if(miss.length)throw new Error('El archivo no tiene la(s) hoja(s): '+miss.join(', ')+'. Verifica que sea la Matriz estudiantes Doctorado.');
+  const A=n=>{const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:'',blankrows:true});let k=a.length;while(k>1&&a[k-1].every(v=>v===''||v==null))k--;return a.slice(0,k)};
+  const P=A('Proceso estudiantes'),N=A('Consolidado Notas a 2024-II'),V=A('Avance académico');const ch=[];
+  const by={};ST.est.forEach(s=>by[s.id]=s);
+  const fmtD=v=>v instanceof Date?`${v.getDate()}/${v.getMonth()+1}/${v.getFullYear()}`:v;
+  const yes=v=>/^(si|sí|s|yes|ok|x|true|1)$/i.test(String(v).trim());const yn=v=>yes(v)?1:0;
+  const vc=v=>{const n=norm(v);if(!n||n==='noaplica'||n==='pendienteactualizar')return '';if(n.includes('facultad'))return 'F';if(n.includes('catedra'))return 'C';if(n.includes('extern'))return 'E';if(n.includes('usabana')||n.includes('universidad')||n.includes('clinica')||n.includes('medicina'))return 'U';if(n.startsWith('intern'))return 'I';return n};
+  const vEq=(o,n)=>{const a=vc(o),b=vc(n);return a===b||(a==='I'&&'FUC'.includes(b))};const vOut={F:'Interno - Facultad',U:'Interno - Usabana',C:'Interno - Cátedra',E:'Externo'};
+  const tes=v=>{const k=norm(v);return k.includes('summa')?'s':k.includes('magna')?'m':k.includes('cumlaude')?'c':k.includes('reprob')?'r':k.startsWith('aprobad')?'a':''};
+  const up=v=>String(v||'').toUpperCase();const H=(s,c)=>g(s.h,c);
+  // [encabezado, valor NEXO, ¿igual?(viejo,nuevo,fila), salida]
+  const T=(o,n)=>norm(o)===norm(n);
+  const COL=[
+   ['Año Lectivo',s=>s.anio,(o,n)=>T(o,n),n=>n.replace(/ año$/,' Año').replace(/ años$/,' Años')],
+   ['Obervaciones',s=>s.esp?up(s.esp):s.sems>8?'Más de 4 años':up(s.sem),(o,n)=>T(o,n)],
+   ['Categorias Decano',s=>s.cat,T],['Convenio',s=>s.convenio,T],
+   ['Linea de investigación',s=>s.linea,(o,n)=>norm(o).slice(0,12)===norm(n).slice(0,12)],
+   ['Director de tesis',s=>s.dir,T],['Codirector',s=>s.cod,(o,n)=>T(o,n)||(!n&&/no aplica|n\/a/i.test(o))],
+   ['Título de proyecto',s=>s.titulo,(o,n,r,ix)=>T(o,n)||T(r[ix('Nombre de la Tesis')],n)],
+   ['Calificación Proyecto',s=>H(s,'Calificación proyecto'),T],
+   ['Estado Proyecto',s=>H(s,'Proyecto'),(o,n,r,ix)=>{const t=(norm(o)||norm(r[ix('Observación ')]));const c=t.includes('disert')?'aprobadocondisertacion':t.includes('aprob')?'aprobado':t.includes('evalua')?'enevaluacion':t.includes('nohaentregado')?'noentregado':t;return c===norm(n)}],
+   ['Anteproyecto de tesis (Estado)',s=>H(s,'Anteproyecto'),(o,n)=>{const t=norm(o);return (t.includes('aprob')?'aprobado':t?'pendiente':'')===norm(n)}],
+   ['Pasantía(Detalle)',s=>H(s,'Detalle pasantía'),T],['Pasantía(Estado)',s=>s.hs&&s.hs.pas===2?'Finalizada':H(s,'Pasantía'),T],['Pasantía(Documento)',s=>H(s,'Enlace pasantía'),T],
+   ['Ponencia(Estado)',s=>H(s,'Ponencia'),(o,n)=>yn(o)===yn(n)&&!(/pendiente/i.test(o)&&yes(n))],['Ponencia',s=>H(s,'Detalle ponencia'),T],
+   ['Estado',s=>H(s,'Resultado tesis'),(o,n)=>tes(o)===tes(n)],
+   ['Tesis',s=>H(s,'Tesis entregada'),(o,n)=>(yes(o)||['aprobada','pendientedefensa'].includes(norm(o))?1:0)===yn(n)],['Tesis Documento',s=>H(s,'Enlace tesis'),T],
+   ['Correo institucional (Estudiante)',s=>s.ci,T],['Correo personal  (Estudiante)',s=>s.cp,T],['Teléfono  (Estudiante)',s=>s.tel,T],['Cédula  (Estudiante)',s=>s.doc,T],
+   ['Correo ',s=>s.cdir,T],['País (Director)',s=>s.pdir,T],   ['Correo (co-Director)',s=>s.ccod,T],['País  (co-Director)',s=>s.pcod,T],   ['Plan de estudios link',s=>s.lplan,T],['Link Avance general por estudiante',s=>s.lexp,T],
+   ['Estado Director',s=>s.tdir,vEq,n=>vOut[vc(n)]||n],['Estado Codirector ',s=>s.tcod,vEq,n=>vOut[vc(n)]||n],
+   ['Disertó',s=>H(s,'Disertó'),(o,n)=>yn(o)===yn(n)],['Observaciones y/o compromisos generales',s=>s.obs,(o,n)=>T(o,n)||(!n)]];
+  const hp=P[0].map(String),ix=t=>hp.findIndex(h=>norm(h)===norm(t));const iID=ix('ID - estudiante'),iEst=ix('Estado - Estudiante');
+  const outP=P.map(r=>r.slice());const seen=new Set();let cP=0,nNew=0;
+  const setP=(i,c,nv,s)=>{const ov=outP[i][c];outP[i][c]=nv;cP++;ch.push(['Proceso estudiantes',s.id,s.nombre,hp[c].trim(),fmtD(ov),nv])};
+  for(let i=1;i<outP.length;i++){const id=sid(outP[i][iID]);const s=by[id];if(!s)continue;seen.add(id);
+    if(iEst>=0&&norm(outP[i][iEst])!==norm(s.estado))setP(i,iEst,up(s.estado),s);
+    if(s.estado!=='Activo')continue;
+    COL.forEach(([h,f,eq,fo])=>{const c=ix(h);if(c<0)return;let nv=f(s);if(nv==null||String(nv).trim()==='')return;const ov=outP[i][c];if(eq(ov,nv,outP[i],ix))return;setP(i,c,fo?fo(nv):nv,s)})}
+  ST.est.filter(s=>!seen.has(s.id)).forEach(s=>{const r=new Array(hp.length).fill('');const t=s.nombre.split(/\s+/);r[0]=up(s.nombre);const iD=ix('Detalle Estudiante');if(iD>=0)r[iD]=up(t[0]+'-'+(t[2]||t[1]||''));r[iID]=+s.id||s.id;if(iEst>=0)r[iEst]=up(s.estado);const ic=ix('Ciclo lectivo admisión');if(ic>=0)r[ic]=s.cohorte;
+    COL.forEach(([h,f,eq,fo])=>{const c=ix(h);const v=f(s);if(c>=0&&v!=null&&v!=='')r[c]=fo?fo(v):v});outP.push(r);nNew++;ch.push(['Proceso estudiantes',s.id,s.nombre,'(fila nueva)','','Estudiante agregado al final'])});
+  // ---- Consolidado notas
+  const hn=N[0];const key=(id,a,p)=>id+'|'+a+'|'+p;const nex={};ST.notasAll.forEach(n=>nex[key(n.id,n.a,n.per)]=n);
+  const outN=[hn];const used=new Set();let nUpd=0,nDel=0,nAdd=0;
+  for(let i=1;i<N.length;i++){const r=N[i].slice();if(!r[1]&&!r[2])continue;const id=sid(r[2])||sid(r[1]);const a=CMAP.fw[norm(r[7]||r[4])]||String(r[7]||r[4]);const p=String(r[0]).trim();const k=key(id,a,p);const n=nex[k];
+    if(!n||used.has(k)){nDel++;ch.push(['Consolidado Notas',id,r[3],a+' · '+p,r[5],used.has(k)?'(fila repetida retirada)':'(fila retirada: ya no está en NEXO 360)']);continue}
+    used.add(k);const nv=n.n!=null?n.n:'ED';const on=parseFloat(String(r[5]).replace(',','.'));
+    if(!(typeof nv==='number'&&!isNaN(on)&&Math.abs(on-nv)<1e-6)&&norm(r[5])!==norm(nv)&&!(nv==='ED'&&String(r[5]).trim()==='')){ch.push(['Consolidado Notas',id,r[3],a+' · '+p,r[5],nv]);r[5]=nv;nUpd++}outN.push(r)}
+  ST.notasAll.filter(n=>!used.has(key(n.id,n.a,n.per))).sort((x,y)=>x.per<y.per?-1:1).forEach(n=>{const m=CMAP.rev[n.a]||[up(n.a),'',n.a,'',n.a];const s=by[n.id];
+    const r=new Array(hn.length).fill('');r[0]=n.per;r[1]=String(n.id).padStart(10,'0');r[2]=+n.id||n.id;r[3]=up(s?s.nombre:n.nom);r[4]=m[0];r[5]=n.n!=null?n.n:'ED';r[6]=m[1];r[7]=m[2];r[8]=m[3];r[9]=m[4];outN.push(r);nAdd++;ch.push(['Consolidado Notas',n.id,s?s.nombre:n.nom,n.a+' · '+n.per,'',r[5]])});
+  for(let i=outN.length;i<N.length;i++)outN.push(new Array(hn.length).fill(''));
+  // ---- Avance académico (solo columnas manuales; las fórmulas de la Matriz recalculan el resto)
+  const hv=V[0].map(String),iv=t=>hv.findIndex(h=>norm(h)===norm(t));const outV=V.map(r=>r.slice());let cA=0;const vs=new Set();
+  const FL=[['Articulo 1',s=>yes(H(s,'Artículo 1'))||s.pubs.length>=1],['Articulo 2',s=>yes(H(s,'Artículo 2'))||s.pubs.length>=2],['Ponencia',s=>yes(H(s,'Ponencia'))],
+   ['Tesis- recibida por estudiante',s=>yes(H(s,'Tesis entregada'))],['Tesis Recepcion Evaluaciones',s=>yes(H(s,'Evaluaciones tesis recibidas'))],['Tesis Defensa',s=>yes(H(s,'Defensa'))]];
+  const fillV=(r,s,nuevo)=>{if(!nuevo&&s.estado!=='Activo')return;FL.forEach(([h,f])=>{const c=iv(h);if(c<0)return;const nv=f(s),ov=r[c];if(nv===yes(ov)&&(nv||!nuevo))return;if(!nv&&!nuevo)return;r[c]=nv?'si':'no';cA++;ch.push(['Avance académico',s.id,s.nombre,h,ov,r[c]])})};
+  for(let i=1;i<outV.length;i++){const id=sid(outV[i][0]);const s=by[id];if(!s)continue;vs.add(id);fillV(outV[i],s)}
+  const newV=ST.est.filter(s=>!vs.has(s.id)).map(s=>{const r=new Array(hv.length).fill('');r[0]=+s.id||s.id;r[1]=up(s.nombre);r[2]=up(s.estado);fillV(r,s,true);outV.push(r);return s});
+  // bloques para pegar (evita las columnas con fórmulas de la Matriz)
+  const L=XLSX.utils.encode_col;const cut=(rows,c0,c1)=>rows.map(r=>r.slice(c0,c1+1));
+  const iJ=ix('Avance plan de estudios (Estado)'),iK=ix('Avance plan de estudios (Estado)2');const fP=Math.min(iJ<0?99:iJ,iK<0?99:iK),lP=Math.max(iJ,iK);
+  const iG=iv('Articulo 1'),iL=iv('Tesis Defensa');
+  const blocks=[];
+  if(fP<99){blocks.push(['Proceso estudiantes',`A1`,`${L(0)} a ${L(fP-1)}`,cut(outP,0,fP-1)]);blocks.push(['Proceso estudiantes',`${L(lP+1)}1`,`${L(lP+1)} a ${L(hp.length-1)}`,cut(outP,lP+1,hp.length-1)])}else blocks.push(['Proceso estudiantes','A1',`A a ${L(hp.length-1)}`,outP]);
+  blocks.push(['Consolidado Notas a 2024-II','A1',`A a ${L(Math.min(9,hn.length-1))}`,cut(outN,0,Math.min(9,hn.length-1))]);
+  if(iG>=0&&iL>=iG)blocks.push(['Avance académico',`${L(iG)}1`,`${L(iG)} a ${L(iL)}`,cut(outV,iG,iL)]);
+  if(newV.length)blocks.push(['Avance académico','A1',`A a C`,cut(outV,0,2)]);
+  ST.mx.res={blocks,ch,cP,nNew,cN:nUpd+nAdd+nDel,nUpd,nAdd,nDel,cA,newV:newV.length};
+ }catch(e){ST.mx.err=e.message||String(e)}render(false)}
+function dlMatriz(){const r=ST.mx.res;const wb=XLSX.utils.book_new();const d=new Date().toISOString().slice(0,10);
+  const ins=[['Cómo actualizar la Matriz estudiantes Doctorado (Power BI)'],[''],['Cada hoja numerada de este archivo se pega en una hoja de tu Matriz, en la celda indicada:'],[''],['Hoja de este archivo','Hoja de tu Matriz','Pegar en la celda','Columnas']];
+  r.blocks.forEach((b,i)=>ins.push([`${i+1}. ${b[0].split(' ')[0]} ${b[2]}`,b[0],b[1],b[2]]));
+  ins.push([''],['Pasos para cada hoja numerada:'],['1. En este archivo abre la hoja, haz clic en la celda A1 y selecciona todo con Ctrl + A (Cmd + A en Mac). Copia con Ctrl + C.'],
+   ['2. En tu Matriz abre la hoja indicada y haz clic en la celda indicada.'],['3. Pega solo valores: Ctrl + Shift + V (Excel de escritorio: Inicio › Pegar › Pegar valores).'],
+   ['4. Al terminar todas, guarda la Matriz y actualiza Power BI.'],[''],
+   ['No se pegan las columnas con fórmulas de tu Matriz (avance del plan y obligaciones): se recalculan solas con las notas nuevas.'],
+   ['El orden de las filas es el mismo de tu Matriz. Los estudiantes nuevos quedan al final. Estudiantes graduados y retirados no se modifican.'],
+   ['Las filas vacías al final del Consolidado limpian notas que ya no existen en NEXO 360 (por ejemplo, duplicados eliminados).'],
+   ['Revisa la hoja «Cambios» antes de pegar.'],[''],['Generado por NEXO 360 el '+d]);
+  const add=(a,n,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);if(w)ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n.slice(0,31))};
+  add(ins,'Instrucciones',[44,30,18,14]);r.blocks.forEach((b,i)=>add(b[3],`${i+1}. ${b[0].split(' ')[0]} ${b[2]}`));
+  add([['Hoja','ID','Estudiante','Campo','Valor anterior','Valor nuevo'],...r.ch],'Cambios',[22,10,36,36,30,30]);
+  XLSX.writeFile(wb,`Actualizacion_Matriz_PowerBI_${d}.xlsx`);toast('Actualización descargada')}
 async function exportDirectores(){try{await ensureXLSX();const D=ST.dirD||[];const wb=XLSX.utils.book_new();
   const d1=[['Nombre','Rol','Vinculación','Correo','País','Del exterior','Como director','Como codirector','Estudiantes activos','Graduados','Retirados','Líneas']].concat(D.map(o=>[o.n,o.dir&&o.cod?'Director y codirector':o.dir?'Director':'Codirector',o.t,o.c,o.p,o.ex?'Sí':'No',o.dir,o.cod,o.act,o.gra,o.ret,[...o.lin].join('; ')]));
   const d2=[['Director(a) o codirector(a)','Rol','Vinculación','Correo','País','Estudiante','ID','Estado','Cohorte','Línea','Título de la investigación']];D.forEach(o=>o.as.forEach(x=>d2.push([o.n,x.rol,o.t,o.c,o.p,x.s.nombre,x.s.id,x.s.estado,x.s.cohorte,x.s.linea,x.s.titulo])));
@@ -776,7 +862,7 @@ function openLogin(){
 }
 function adminSub(){
   const n=Object.keys(ST.edits).length,m=Object.keys(ST.nedits).length;
-  return `<div class="subtabs">${[['seguimiento','Seguimiento de estudiantes'+(n?` (${n})`:'')],['periodo','Inscripciones por periodo'],['notas','Notas e inscripciones'+(m?` (${m})`:'')],['carga','Cargar archivo de notas'],['bitacora','Bitácora'],['config','Configuración']].map(([k,t])=>`<button data-sub="${k}" class="${ST.asub===k?'act':''}">${t}</button>`).join('')}
+  return `<div class="subtabs">${[['seguimiento','Seguimiento de estudiantes'+(n?` (${n})`:'')],['periodo','Inscripciones por periodo'],['notas','Notas e inscripciones'+(m?` (${m})`:'')],['carga','Cargar archivo de notas'],['bitacora','Bitácora'],['matriz','Matriz Power BI'],['config','Configuración']].map(([k,t])=>`<button data-sub="${k}" class="${ST.asub===k?'act':''}">${t}</button>`).join('')}
    <span class="muted small" style="margin-left:auto">${esc(ST.admin.user)} · ${hoyTxt()} · Periodo ${periodoActual()}</span></div>`;
 }
 VIEWS.admin=function(L){
@@ -864,6 +950,28 @@ carga(){
    <div class="tbl" style="max-height:460px"><table><thead><tr><th>Fila</th><th>Periodo</th><th>ID</th><th>Estudiante</th><th>Asignatura</th><th>Nota</th><th>Resultado</th></tr></thead><tbody>
    ${c.rows.map(r=>`<tr><td>${r.fila}</td><td>${esc(r.periodo)}</td><td>${esc(r.id)}</td><td>${esc(r.nombre)}</td><td>${esc(r.asignatura)}</td><td>${esc(r.nota===''?'ED':r.nota)}</td><td>${r.st==='error'?`<span class="chip c-bad">${esc(r.err)}</span>`:r.st==='nueva'?'<span class="chip c-ok">Nueva inscripción</span>':r.st==='cambia'?`<span class="chip c-act">Cambia (antes ${esc(r.antes)})</span>`:'<span class="chip c-mut">Sin cambios</span>'}</td></tr>`).join('')}
    </tbody></table></div></div>`:''}`;
+},
+matriz(){
+  const r=ST.mx;
+  return `<div class="grid g2">
+   <div class="card"><h3>Actualizar la Matriz que alimenta Power BI</h3>
+    <p class="small" style="line-height:1.7">NEXO 360 toma tu Matriz actual, le aplica los datos actualizados y te devuelve las hojas listas para <b>copiar y pegar</b>. Conserva el orden de las filas y todas las columnas que NEXO 360 no maneja (enlaces, teléfonos, adjuntos), así no se pierde nada.</p>
+    <ol class="small" style="line-height:1.8;padding-left:18px;margin:8px 0 14px">
+     <li>Descarga tu <b>Matriz estudiantes Doctorado.xlsx</b> actual de OneDrive (Archivo › Crear una copia › Descargar).</li>
+     <li>Selecciónala aquí abajo. El archivo no sale de tu computador.</li>
+     <li>Descarga la actualización y sigue la hoja «Instrucciones».</li></ol>
+    <label class="drop" id="mxDrop"><input type="file" id="mxFile" accept=".xlsx,.xlsm" hidden><b>${r&&r.name?esc(r.name):'Seleccionar la Matriz actual'}</b><br><span class="small">${r&&r.name?'Clic para cambiar el archivo':'Formato .xlsx'}</span></label>
+    ${r&&r.err?`<div class="nores card" style="margin-top:12px"><p class="small">${esc(r.err)}</p></div>`:''}
+   </div>
+   <div class="card"><h3>Resultado</h3>${r&&r.res?`
+    <div class="grid g3" style="margin-bottom:12px">
+     <div class="kpi"><div class="l">Proceso estudiantes</div><div class="v">${r.res.cP}</div><div class="s">celdas actualizadas${r.res.nNew?` · ${r.res.nNew} estudiante(s) nuevo(s)`:''}</div></div>
+     <div class="kpi"><div class="l">Consolidado notas</div><div class="v">${r.res.cN}</div><div class="s">${r.res.nUpd} notas cambiadas · ${r.res.nAdd} nuevas · ${r.res.nDel} retiradas</div></div>
+     <div class="kpi"><div class="l">Avance académico</div><div class="v">${r.res.cA}</div><div class="s">celdas actualizadas${r.res.newV?` · ${r.res.newV} nuevo(s)`:''}</div></div></div><p class="small" style="margin:0 0 10px">Se generan <b>${r.res.blocks.length} hojas para pegar</b>; el archivo indica en qué hoja y celda va cada una.</p>
+    <button class="btn" id="mxDl">Descargar actualización (.xlsx)</button>
+    <p class="small muted" style="margin-top:10px;line-height:1.6">La hoja «Cambios» del archivo lista cada dato modificado (antes y después) para que lo revises antes de pegar.</p>`
+    :'<p class="small muted">Selecciona la Matriz para ver qué se va a actualizar.</p>'}</div>
+  </div>`;
 },
 config(){
   const u=urlActiva();
