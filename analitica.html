@@ -295,8 +295,9 @@ function build(){
       convenio:g(r,'Convenio'),cat:g(r,'Categoría decano'),linea:g(r,'Línea de investigación'),dir:g(r,'Director de tesis'),tdir:g(r,'Tipo director'),cdir:g(r,'Correo director'),pdir:g(r,'País director'),
       cod:g(r,'Codirector'),tcod:g(r,'Tipo codirector'),ccod:g(r,'Correo codirector'),pcod:g(r,'País codirector'),titulo:g(r,'Título de la investigación'),
       ci:g(r,'Correo institucional'),cp:g(r,'Correo personal'),tel:g(r,'Teléfono'),obs:g(r,'Observaciones'),lplan:g(r,'Enlace plan de estudios'),lexp:g(r,'Enlace expediente'),
-      pubs:pubsDe(g(r,'Nombre')),h,notas:(notas[id]||[]).sort((a,b)=>a.per<b.per?-1:1),P:P[id],D:D[id],T:T[id],SB:SB[id],E:E[id],A:A[id]||[]};
+      h,notas:(notas[id]||[]).sort((a,b)=>a.per<b.per?-1:1),P:P[id],D:D[id],T:T[id],SB:SB[id],E:E[id],A:A[id]||[]};
     // mejor nota por asignatura
+    s.pubs=pubsDe(s.nombre,[g(h,'DOI artículo 1'),g(h,'DOI artículo 2')]);
     s.best={};s.notas.forEach(n=>{const b=s.best[n.a];if(n.n!=null){if(!b||b.n==null||n.n>b.n)s.best[n.a]={n:n.n,per:n.per}}else if(!b)s.best[n.a]={n:null,raw:n.raw,per:n.per}});
     const nums=s.notas.filter(n=>n.n!=null&&n.n>0).map(n=>n.n);s.prom=nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null;
     s.aprob=ST.plan.filter(p=>s.best[p.a]&&s.best[p.a].n!=null&&s.best[p.a].n>=MIN).length;
@@ -314,13 +315,19 @@ function build(){
 }
 
 function tk(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z]+/).filter(x=>x&&!['de','del','la','los','las','y'].includes(x))}
-function pubsDe(nombre){
-  const t=tk(nombre);if(t.length<3||!ST.repo||!ST.repo.length)return[];const[s1,s2,g1]=t;
-  return ST.repo.filter(r=>{const edu=/educaci/i.test(g(r,'Programa'))&&!/innovaci/i.test(g(r,'Programa'));
-    return String(g(r,'Autores')).split(/[;\/]/).some(a=>{const at=new Set(tk(a));if(!at.has(s1))return false;
-      return edu?(at.has(g1)||at.has(s2)||at.has(g1[0])):(at.has(s2)&&at.has(g1))})})
-   .map(r=>({titulo:g(r,'Título'),anio:g(r,'Año'),revista:g(r,'Revista'),cuartil:g(r,'Cuartil'),doi:g(r,'DOI'),url:g(r,'URL'),programa:g(r,'Programa'),id:g(r,'ID')}))
-   .sort((a,b)=>String(b.anio).localeCompare(String(a.anio)));
+const ndoi=d=>String(d||'').trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'').replace(/^doi:\s*/,'');
+function pubsDe(nombre,dois){
+  if(!ST.repo||!ST.repo.length)return[];
+  const edu=ST.repo.filter(r=>/^doctorado en educaci[oó]n$/i.test(String(g(r,'Programa')).trim()));
+  const D=new Set((dois||[]).map(ndoi).filter(Boolean));const t=tk(nombre);const[s1,s2,g1]=t;
+  const out=[];
+  edu.forEach(r=>{const d=ndoi(g(r,'DOI'));let via='';
+    if(d&&D.has(d))via='DOI';
+    else if(t.length>=3&&String(g(r,'Autores')).split(/[;\/]/).some(a=>{const at=new Set(tk(a));return at.has(s1)&&(at.has(g1)||at.has(s2)||at.has(g1[0]))}))via='autor';
+    if(via)out.push({titulo:g(r,'Título'),anio:g(r,'Año'),revista:g(r,'Revista'),cuartil:g(r,'Cuartil'),doi:g(r,'DOI'),url:g(r,'URL'),programa:g(r,'Programa'),id:g(r,'ID'),via})});
+  const faltan=[...D].filter(d=>!edu.some(r=>ndoi(g(r,'DOI'))===d));
+  out.faltan=faltan;
+  return out.sort((a,b)=>String(b.anio).localeCompare(String(a.anio)));
 }
 function hitoStates(s){
   const h=s.h,gr=s.estado==='Graduado',o={};
@@ -602,7 +609,7 @@ function alChips(s){if(!s.alerts.length)return'<span class="muted small">—</sp
   return `<span data-tip="${esc(s.alerts.map(a=>a.txt).join('<br>'))}">${c?`<span class="chip c-bad">${c} crítica${c>1?'s':''}</span> `:''}${h?`<span class="chip c-warn">${h}</span> `:''}${o?`<span class="chip c-mut">${o}</span>`:''}</span>`}
 
 /* ================= ficha 360 ================= */
-function ficha(id,back){$('#pane').classList.remove('wide');
+function ficha(id,back){ST.fichaId=id;$('#pane').classList.remove('wide');
   const s=ST.byId[id];if(!s)return;
   const sv=(k)=>s.hs[k];
   const kv=(arr)=>`<div class="kv">${arr.filter(([,v])=>v!==undefined).map(([k,v,p])=>`<div>${k}</div><div class="${p?'pv':''}">${v||'<span class="muted">—</span>'}</div>`).join('')}</div>`;
@@ -632,8 +639,9 @@ function ficha(id,back){$('#pane').classList.remove('wide');
     <div class="card"><h3>Evaluación del proyecto</h3>${SB&&g(SB,'Fecha subcomisión')?`<div class="small muted" style="margin:-4px 0 10px">Evaluadores designados por la Subcomisión en sesión del ${fdate(g(SB,'Fecha subcomisión'))}</div>`:''}${P?kv([['Entrega',fdate(g(P,'Fecha entrega'))],['Evaluador 1',esc(g(P,'Evaluador 1')||'—')+(g(P,'Calificación 1')&&!/^1\/\d+\/1900$/.test(g(P,'Calificación 1'))?' · '+esc(g(P,'Calificación 1')):'')+'<div class="muted">'+esc(g(P,'Resultado 1')||'Sin concepto')+'</div>'],['Evaluador 2',esc(g(P,'Evaluador 2')||'—')+(g(P,'Calificación 2')&&!/^1\/\d+\/1900$/.test(g(P,'Calificación 2'))?' · '+esc(g(P,'Calificación 2')):'')+'<div class="muted">'+esc(g(P,'Resultado 2')||'Sin concepto')+'</div>'],['Disertación',D?fdate(g(D,'Fecha disertación'))+' · '+esc(g(D,'Resultado')||'—'):esc(g(P,'Resultado disertación'))]]):'<div class="muted">Sin registro</div>'}
 </div>
     <div class="card"><h3>Tesis y producción</h3>${T?kv([1,2,3].filter(k=>g(T,'Jurado '+k)).map(k=>['Jurado '+k,esc(g(T,'Jurado '+k))+' · '+esc(g(T,'Calificación '+k)||'')+' '+esc(g(T,'Resultado '+k)||'')]).concat([['Defensa',fdate(g(T,'Fecha defensa'))+' · '+esc(g(T,'Resultado defensa')||'')]])):'<div class="muted small">Sin registro de evaluación de tesis</div>'}
-     <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><div class="small" style="font-weight:600;color:var(--az);margin-bottom:6px">Publicaciones registradas en el Repositorio <span class="muted" style="font-weight:400">(${s.pubs.length})</span></div>
-      ${s.pubs.length?s.pubs.map(x=>`<div class="small" style="margin:7px 0"><b>${esc(x.titulo)}</b><br><span class="muted">${esc(x.anio)} · ${esc(x.revista||'')}${x.cuartil?` · <span class="chip c-act">${esc(x.cuartil)}</span>`:''}${/innovaci/i.test(x.programa)?' · registrada en DieTic':''}</span>${x.doi||x.url?`<br><a href="${esc(x.url||('https://doi.org/'+x.doi))}" target="_blank" rel="noopener">${esc(x.doi?('DOI '+x.doi):'Ver publicación')}</a>`:''}</div>`).join(''):`<div class="small muted">${ST.repo&&ST.repo.length?'Sin publicaciones registradas en el Repositorio.':'Repositorio no conectado.'}</div>`}
+     <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><div class="small" style="font-weight:600;color:var(--az);margin-bottom:6px">Publicaciones en el Repositorio · Doctorado en Educación <span class="muted" style="font-weight:400">(${s.pubs.length})</span></div>
+      ${s.pubs.length?s.pubs.map(x=>`<div class="small" style="margin:7px 0"><b>${esc(x.titulo)}</b><br><span class="muted">${esc(x.anio)} · ${esc(x.revista||'')}${x.cuartil?` · <span class="chip c-act">${esc(x.cuartil)}</span>`:''}</span><br><span class="chip ${x.via==='DOI'?'c-ok':'c-mut'}">${x.via==='DOI'?'Verificado por DOI':'Coincidencia por autor'}</span>${x.doi||x.url?` <a href="${esc(x.url||('https://doi.org/'+x.doi))}" target="_blank" rel="noopener">${esc(x.doi?('DOI '+x.doi):'Ver publicación')}</a>`:''}</div>`).join(''):`<div class="small muted">${ST.repo&&ST.repo.length?'Sin publicaciones registradas en el Repositorio.':'Repositorio no conectado.'}</div>`}
+      ${(s.pubs.faltan||[]).length?`<div class="small" style="margin-top:8px;color:#8A560F">DOI registrado en NEXO 360 que aún no está en el Repositorio: ${s.pubs.faltan.map(esc).join(', ')}</div>`:''}
       ${s.A.length?`<div class="small" style="font-weight:600;color:var(--az);margin:12px 0 6px">Artículos en proceso (reporte del estudiante)</div>${s.A.map(a=>`<div class="small" style="margin:5px 0"><b>${esc(g(a,'Título')||'Artículo')}</b><br><span class="muted">${esc(g(a,'Etapa'))}${g(a,'Revista')?' · '+esc(g(a,'Revista')):''}</span></div>`).join('')}`:''}
       <div class="small muted" style="margin-top:10px">Artículo 1: ${sv('a1')===2?'Sí':'No'} · Artículo 2: ${sv('a2')===2?'Sí':'No'} · Ponencia: ${sv('pon')===2?'Sí':'No'}</div></div></div>
    </div>
@@ -642,7 +650,8 @@ function ficha(id,back){$('#pane').classList.remove('wide');
   $('#drawer').style.display='block';$('#pane').scrollTop=0;
 }
 function closeF(){$('#drawer').style.display='none'}
-function printFicha(){document.body.classList.add('printing');setTimeout(()=>{window.print();document.body.classList.remove('printing')},50)}
+function printFicha(){const old=document.title;const s=ST.byId[ST.fichaId];if(s)document.title=`${s.nombre} - NEXO Doctoral 360`;document.body.classList.add('printing');
+  setTimeout(()=>{window.print();document.body.classList.remove('printing');setTimeout(()=>document.title=old,500)},50)}
 $('#drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeF()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeF()});
 
@@ -668,6 +677,7 @@ const EDIT_COLS=[
  {h:'Hitos',c:'Tesis entregada',o:SN},{h:'Hitos',c:'Evaluaciones tesis recibidas',o:SN},{h:'Hitos',c:'Defensa',o:SN},
  {h:'Hitos',c:'Resultado tesis',o:['','Aprobada','Cum laude','Magna cum laude','Summa cum laude','Reprobada']},
  {h:'Hitos',c:'Aval ética',o:['','Aprobado','En trámite','Pendiente','No requiere']},
+ {h:'Hitos',c:'DOI artículo 1',t:'txt'},{h:'Hitos',c:'DOI artículo 2',t:'txt'},
  {h:'Estudiantes',c:'Observaciones',t:'txt'}];
 ST.admin=null;ST.edits={};ST.nedits={};ST.asub='seguimiento';ST.carga=null;ST.bit=null;
 function periodoActual(){return `${today.getFullYear()}-${today.getMonth()<6?1:2}`}
