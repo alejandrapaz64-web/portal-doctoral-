@@ -308,6 +308,27 @@ function build(){
     else if(!id&&nm){const f=porNombre(nm);if(f)r._id=f}});
   [[ST.tes,'Evaluación tesis'],[ST.proy,'Evaluación proyecto'],[ST.dis,'Disertaciones'],[ST.sub,'Subcomisión'],[ST.eti,'Ética']].forEach(([a,h])=>fixId(a,h));
   const by=(arr)=>{const m={};arr.forEach(r=>{if(r._id)m[r._id]=r});return m};
+  const canM=v=>{const k=norm(v);return k.includes('summa')?'Summa cum laude':k.includes('magna')?'Magna cum laude':k.includes('cumlaude')?'Cum laude':k.includes('reprob')?'Reprobada':k.startsWith('aprobad')&&!k.includes('ajuste')?'Aprobada':''};
+  const triang=s=>{const h0=s.h,H={...h0};s.h0=h0;s.sync=[];if(s.estado==='Retirado')return;
+    const cur=c=>String(h0[norm(c)]??'').trim();const set=(c,v,f)=>{if(cur(c)===String(v).trim())return;H[norm(c)]=v;s.sync.push({campo:c,antes:cur(c),ahora:v,fuente:f})};
+    const T=s.T,P=s.P,D=s.D,E=s.E;
+    if(T){const jur=[1,2,3].filter(k=>g(T,'Jurado '+k));const mt=canM(g(T,'Resultado defensa'));
+      if(jur.length&&!SI(cur('Tesis entregada')))set('Tesis entregada','Sí','Evaluación tesis');
+      if(jur.length&&jur.every(k=>g(T,'Resultado '+k))&&!SI(cur('Evaluaciones tesis recibidas')))set('Evaluaciones tesis recibidas','Sí','Evaluación tesis');
+      if(mt&&!SI(cur('Defensa')))set('Defensa','Sí','Evaluación tesis');
+      if(mt&&canM(cur('Resultado tesis'))!==mt)set('Resultado tesis',mt,'Evaluación tesis')}
+    const rd=(P&&g(P,'Resultado disertación'))||(D&&g(D,'Resultado'))||'';
+    if(P){const r1=norm(g(P,'Resultado 1')),r2=norm(g(P,'Resultado 2'));const ap=r1.includes('aprob')&&(!g(P,'Evaluador 2')||r2.includes('aprob'));const pr=norm(cur('Proyecto'));
+      if(ap){const v=rd?'Aprobado con disertación':'Aprobado';if(!(pr==='aprobadocondisertacion'||(pr==='aprobado'&&!rd)))set('Proyecto',v,'Evaluación proyecto')}
+      else if(!pr&&(g(P,'Evaluador 1')||g(P,'Fecha entrega')))set('Proyecto','En evaluación','Evaluación proyecto')}
+    if(norm(H[norm('Proyecto')]).startsWith('aprobado')&&norm(cur('Anteproyecto'))!=='aprobado')set('Anteproyecto','Aprobado','Evaluación proyecto');
+    if(rd){const rv=rd.trim().charAt(0).toUpperCase()+rd.trim().slice(1).toLowerCase();if(!SI(cur('Disertó')))set('Disertó','Sí',D?'Disertaciones':'Evaluación proyecto');if(norm(cur('Resultado disertación'))!==norm(rv))set('Resultado disertación',rv,D?'Disertaciones':'Evaluación proyecto');if(!cur('Calificación proyecto'))set('Calificación proyecto',rv,'Evaluación proyecto')}
+    const pn=s.best['Pasantía internacional'];const pa=norm(cur('Pasantía'));
+    if(pn&&pn.n!=null&&pn.n>=ST.min&&pa!=='finalizada')set('Pasantía','Finalizada','Notas');else if(pn&&pn.n==null&&(!pa||pa==='pendiente'))set('Pasantía','En desarrollo','Notas');
+    const np=(s.pubs||[]).length;if(np>=1&&!SI(cur('Artículo 1')))set('Artículo 1','Sí','Repositorio');if(np>=2&&!SI(cur('Artículo 2')))set('Artículo 2','Sí','Repositorio');
+    if(E){const t=norm([g(E,'Respuesta facultad'),g(E,'Proceso'),g(E,'Respuesta universidad')].join(' '));const ev=t.includes('conceptoinstitucional')?'Aprobado':(t.includes('acta')||t.includes('comit'))?'En trámite':'Pendiente';const rk={'':0,pendiente:1,entramite:2,aprobado:3};
+      if((rk[ev.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'')]||0)>(rk[norm(cur('Aval ética'))]||0))set('Aval ética',ev,'Ética')}
+    s.h=H};
   const P=by(ST.proy),D=by(ST.dis),T=by(ST.tes),SB=by(ST.sub),E=by(ST.eti);const A={};ST.art.forEach(r=>{const i=sid(g(r,'ID'));(A[i]=A[i]||[]).push(r)});
   ST.est=rows('Estudiantes').filter(r=>sid(g(r,'ID'))).map(r=>{
     const id=sid(g(r,'ID'));const h=hit[id]||{};
@@ -328,16 +349,12 @@ function build(){
     s.anio=s.sems==null?'':s.sems>8?'Más de 4 años':['Primer año','Segundo año','Tercer año','Cuarto año'][Math.ceil(s.sems/2)-1]||'';
     s.sem=s.sems!=null?'Semestre '+s.sems:'';
     s.ubic=s.estado==='Activo'?(s.esp||s.anio):'';
+    triang(s);
     s.hs=hitoStates(s);s.hdone=Object.values(s.hs).filter(v=>v===2).length;
     return s});
   ST.byId={};ST.est.forEach(s=>ST.byId[s.id]=s);
-  const canM=v=>{const k=norm(v);return k.includes('summa')?'Summa cum laude':k.includes('magna')?'Magna cum laude':k.includes('cumlaude')?'Cum laude':k.includes('reprob')?'Reprobada':k.startsWith('aprobad')&&!k.includes('ajuste')?'Aprobada':''};
-  ST.est.forEach(s=>{const mt=s.T?canM(g(s.T,'Resultado defensa')):'',mh=canM(g(s.h,'Resultado tesis'));s.mencion=mt||mh;s.menFuente=mt?'Evaluación tesis':mh?'Proceso estudiantes':'';
-    if(mt&&mh&&mt!==mh)ST.incons.push({tipo:'Mención distinta',id:s.id,txt:`${s.nombre}: la hoja de tesis dice «${mt}» y el seguimiento (Hitos) dice «${mh}». Se muestra «${mt}».`});
-    if(mt&&!mh)ST.incons.push({tipo:'Hitos sin mención',id:s.id,txt:`${s.nombre}: tiene «${mt}» en la hoja de tesis, pero en Seguimiento (Hitos) el resultado de tesis está vacío.`});
-    if(mt&&!SI(g(s.h,'Defensa')))ST.incons.push({tipo:'Defensa sin marcar',id:s.id,txt:`${s.nombre}: tiene resultado de defensa en la hoja de tesis, pero en Seguimiento la defensa no está marcada como «Sí».`});
+  ST.est.forEach(s=>{const mt=s.T?canM(g(s.T,'Resultado defensa')):'',mh=canM(g(s.h0,'Resultado tesis'));s.mencion=mt||mh;s.menFuente=mt?'Evaluación tesis':mh?'Proceso estudiantes':'';
     if(s.estado==='Activo'&&(s.mencion||SI(g(s.h,'Defensa'))))ST.incons.push({tipo:'Activo con defensa',id:s.id,txt:`${s.nombre} está activo(a), pero figura con ${s.mencion?'mención «'+s.mencion+'»':'defensa realizada'}${s.T?' (fila de la hoja de tesis con su ID)':''}. Verifica si el ID de esa fila es correcto o si ya se graduó.`});
-    if(mh&&!s.T&&s.estado==='Graduado')ST.incons.push({tipo:'Sin detalle de jurados',id:s.id,info:1,txt:`${s.nombre}: tiene «${mh}» en el seguimiento, pero no tiene fila en la hoja de tesis (jurados y fecha de defensa).`});
     if(s.estado==='Activo'&&SI(g(s.h,'Tesis entregada'))&&!s.T)ST.incons.push({tipo:'Tesis sin registro',id:s.id,info:1,txt:`${s.nombre}: figura con tesis entregada, pero no tiene fila en la hoja de tesis.`})});
   ST.est.forEach(s=>s.alerts=alertas(s));
 }
@@ -351,7 +368,7 @@ function pubsDe(nombre,dois){
   const out=[];
   edu.forEach(r=>{const d=ndoi(g(r,'DOI'));let via='';
     if(d&&D.has(d))via='DOI';
-    else if(t.length>=3&&String(g(r,'Autores')).split(/[;\/]/).some(a=>{const at=new Set(tk(a));return at.has(s1)&&(at.has(g1)||at.has(s2)||at.has(g1[0]))}))via='autor';
+    else if(t.length>=3&&String(g(r,'Autores')).split(/[;\/]/).some(a=>{const at=new Set(tk(a));return at.has(s1)&&t.slice(2).some(x=>at.has(x)||at.has(x[0]))}))via='autor';
     if(via)out.push({titulo:g(r,'Título'),anio:g(r,'Año'),revista:g(r,'Revista'),cuartil:g(r,'Cuartil'),doi:g(r,'DOI'),url:g(r,'URL'),programa:g(r,'Programa'),id:g(r,'ID'),via})});
   const faltan=[...D].filter(d=>!edu.some(r=>ndoi(g(r,'DOI'))===d));
   out.faltan=faltan;
@@ -474,6 +491,8 @@ function render(full=true){
   $('#view').querySelectorAll('[data-dfv]').forEach(e=>e.onclick=()=>{ST.df.vin=ST.df.vin===e.dataset.dfv?'':e.dataset.dfv;render(false)});
   const dx=$('#dirXls');if(dx)dx.onclick=exportDirectores;
   const mf=$('#mxFile');if(mf)mf.onchange=e=>e.target.files[0]&&prepMatriz(e.target.files[0]);const md=$('#mxDl');if(md)md.onclick=dlMatriz;const mfu=$('#mxFull');if(mfu)mfu.onclick=()=>dlMatrizCompleta(mfu);
+  const qs=$('#qSync');if(qs)qs.onclick=async()=>{const ch=[];ST.est.forEach(s=>s.sync.forEach(x=>ch.push({hoja:'Hitos',id:s.id,nombre:s.nombre,campo:x.campo,valor:x.ahora})));qs.disabled=true;qs.textContent='Sincronizando…';
+    try{const d=await adminPost({accion:'actualizar',cambios:ch});ST.bit=null;toast(`${d.actualizados} dato(s) sincronizados con el Seguimiento`);await recargar()}catch(e){toast(esc(e.message),'err');qs.disabled=false;qs.textContent='Reintentar'}};
   $('#view').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ST.sort={k,d:ST.sort.k===k?-ST.sort.d:1};render(false)});
   document.body.classList.toggle('priv',ST.priv);
   if(ST.tab==='admin')bindAdmin();
@@ -587,7 +606,7 @@ evaluaciones(L){
    ${E.map(r=>`<tr class="clk" data-id="${esc(sid(g(r,'ID')))}"><td>${nm(r)}</td><td class="small">${esc(g(r,'Respuesta facultad')||'—')}</td><td class="small">${esc(g(r,'Proceso')||'—')}</td><td class="small">${esc(g(r,'Respuesta universidad')||'—')}</td></tr>`).join('')}</tbody></table></div></div>`:''}`;
 },
 tesis(L){
-  const ids=new Set(L.map(s=>s.id));const T=ST.tes.filter(r=>ids.has(r._id));
+  const ids=new Set(L.map(s=>s.id));const T=ST.tes.filter(r=>ids.has(r._id));L.filter(s=>s.mencion&&!s.T).forEach(s=>T.push({_id:s.id,_sin:1,[norm('Estado')]:'Aprobada',[norm('Resultado defensa')]:s.mencion}));
   const men=sortObj(count(L.filter(s=>s.mencion&&s.mencion!=='Aprobada'&&s.mencion!=='Reprobada'),s=>s.mencion));const IC=ST.incons.filter(x=>!x.id||ids.has(x.id));
   const act=L.filter(s=>s.estado==='Activo');
   const pipe=[['Tesis entregada',act.filter(s=>s.hs.tes===2).length],['Evaluaciones recibidas',act.filter(s=>SI(g(s.h,'Evaluaciones tesis recibidas'))).length],['Defensa realizada',act.filter(s=>s.hs.def===2).length]];
@@ -601,7 +620,7 @@ tesis(L){
     <div class="small muted" style="margin-top:8px">Calificaciones de 4,8 o superiores requieren justificación escrita del jurado (Lineamientos del programa).</div></div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Evaluación de tesis y defensa <small>${T.length} registros</small></h3><div class="tbl"><table><thead><tr><th>Estudiante</th><th>Estado</th><th>Jurado 1</th><th>Jurado 2</th><th>Jurado 3</th><th>Defensa</th><th>Resultado</th></tr></thead><tbody>
-   ${T.map(r=>`<tr class="clk" data-id="${esc(r._id)}"><td><b>${esc((ST.byId[r._id]||{}).nombre||g(r,'Nombre'))}</b></td><td class="small">${esc(g(r,'Estado'))}</td>${jur(1)(r)}${jur(2)(r)}${jur(3)(r)}<td class="small">${fdate(g(r,'Fecha defensa'))}</td><td>${g(r,'Resultado defensa')?`<span class="chip c-gra">${esc(g(r,'Resultado defensa'))}</span>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin registros</td></tr>'}</tbody></table></div></div>
+   ${T.map(r=>`<tr class="clk" data-id="${esc(r._id)}"><td><b>${esc((ST.byId[r._id]||{}).nombre||g(r,'Nombre'))}</b></td><td class="small">${esc(g(r,'Estado'))}</td>${r._sin?'<td colspan="3" class="small muted">Jurados y fecha no registrados en la hoja «Evaluación tesis» · mención tomada de Proceso estudiantes</td>':jur(1)(r)+jur(2)(r)+jur(3)(r)}<td class="small">${fdate(g(r,'Fecha defensa'))}</td><td>${g(r,'Resultado defensa')?`<span class="chip c-gra">${esc(g(r,'Resultado defensa'))}</span>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin registros</td></tr>'}</tbody></table></div></div>
   ${IC.length?`<div class="card nores" style="margin-top:14px"><h3>Datos por revisar entre hojas <small>${IC.filter(x=>!x.info).length} inconsistencias · ${IC.filter(x=>x.info).length} avisos</small></h3>${IC.map(x=>`<div class="small" style="margin:6px 0;line-height:1.5"><span class="chip ${x.info?'c-mut':'c-warn'}">${esc(x.tipo)}</span> ${x.id?`<a href="javascript:void 0" data-id="${esc(x.id)}">${esc(x.txt)}</a>`:esc(x.txt)}</div>`).join('')}</div>`:''}`;
 },
 directores(L){
@@ -905,7 +924,7 @@ function openLogin(){
 }
 function adminSub(){
   const n=Object.keys(ST.edits).length,m=Object.keys(ST.nedits).length;
-  return `<div class="subtabs">${[['seguimiento','Seguimiento de estudiantes'+(n?` (${n})`:'')],['periodo','Inscripciones por periodo'],['notas','Notas e inscripciones'+(m?` (${m})`:'')],['carga','Cargar archivo de notas'],['bitacora','Bitácora'],['matriz','Matriz Power BI'],['config','Configuración']].map(([k,t])=>`<button data-sub="${k}" class="${ST.asub===k?'act':''}">${t}</button>`).join('')}
+  return `<div class="subtabs">${[['seguimiento','Seguimiento de estudiantes'+(n?` (${n})`:'')],['periodo','Inscripciones por periodo'],['notas','Notas e inscripciones'+(m?` (${m})`:'')],['carga','Cargar archivo de notas'],['calidad','Calidad de datos'+((()=>{const n=ST.est.reduce((a,x)=>a+x.sync.length,0)+ST.incons.filter(x=>!x.info).length;return n?` (${n})`:''})())],['bitacora','Bitácora'],['matriz','Matriz Power BI'],['config','Configuración']].map(([k,t])=>`<button data-sub="${k}" class="${ST.asub===k?'act':''}">${t}</button>`).join('')}
    <span class="muted small" style="margin-left:auto">${esc(ST.admin.user)} · ${hoyTxt()} · Periodo ${periodoActual()}</span></div>`;
 }
 VIEWS.admin=function(L){
@@ -993,6 +1012,21 @@ carga(){
    <div class="tbl" style="max-height:460px"><table><thead><tr><th>Fila</th><th>Periodo</th><th>ID</th><th>Estudiante</th><th>Asignatura</th><th>Nota</th><th>Resultado</th></tr></thead><tbody>
    ${c.rows.map(r=>`<tr><td>${r.fila}</td><td>${esc(r.periodo)}</td><td>${esc(r.id)}</td><td>${esc(r.nombre)}</td><td>${esc(r.asignatura)}</td><td>${esc(r.nota===''?'ED':r.nota)}</td><td>${r.st==='error'?`<span class="chip c-bad">${esc(r.err)}</span>`:r.st==='nueva'?'<span class="chip c-ok">Nueva inscripción</span>':r.st==='cambia'?`<span class="chip c-act">Cambia (antes ${esc(r.antes)})</span>`:'<span class="chip c-mut">Sin cambios</span>'}</td></tr>`).join('')}
    </tbody></table></div></div>`:''}`;
+},
+calidad(){
+  const S=ST.est.filter(s=>s.sync.length),n=S.reduce((a,s)=>a+s.sync.length,0);const IC=ST.incons;
+  const fu={};S.forEach(s=>s.sync.forEach(x=>fu[x.fuente]=(fu[x.fuente]||0)+1));
+  return `<div class="card"><h3>Triangulación automática de la información</h3>
+   <p class="small" style="line-height:1.7;margin:0 0 10px">NEXO 360 cruza en cada carga las hojas de evidencia (Evaluación de proyecto, Disertaciones, Evaluación de tesis, Ética, Notas y Repositorio) con el Seguimiento (Hitos). Si una evidencia muestra un avance que el Seguimiento no tiene, <b>el tablero ya lo muestra actualizado</b>. Con «Sincronizar» lo dejas guardado también en la hoja Hitos y en la Matriz de Power BI.</p>
+   <div class="grid g4" style="margin-bottom:12px"><div class="kpi"><div class="l">Datos por sincronizar</div><div class="v">${n}</div><div class="s">${S.length} estudiantes</div></div>${Object.entries(fu).map(([f,v])=>`<div class="kpi"><div class="l">Desde ${esc(f)}</div><div class="v">${v}</div><div class="s">datos</div></div>`).join('')}</div>
+   ${n?`<div class="savebar"><button class="btn" id="qSync">Sincronizar ${n} dato${n===1?'':'s'} con el Seguimiento</button><span class="small muted">Queda registrado en la Bitácora.</span></div>
+   <div class="tbl" style="max-height:520px"><table><thead><tr><th>Estudiante</th><th>Dato</th><th>En Seguimiento</th><th>Según la evidencia</th><th>Fuente</th></tr></thead><tbody>
+   ${S.map(s=>s.sync.map((x,i)=>`<tr>${i?'<td></td>':`<td rowspan="1"><a href="javascript:void 0" data-id="${esc(s.id)}"><b>${esc(s.nombre)}</b></a><div class="small muted">${esc(s.estado)}</div></td>`}<td>${esc(x.campo)}</td><td class="small muted">${esc(x.antes||'(vacío)')}</td><td><span class="chip c-ok">${esc(x.ahora)}</span></td><td class="small">${esc(x.fuente)}</td></tr>`).join('')).join('')}</tbody></table></div>`
+   :'<p class="small"><span class="chip c-ok">Todo sincronizado</span> El Seguimiento coincide con todas las hojas de evidencia.</p>'}
+  </div>
+  <div class="card ${IC.length?'nores':''}" style="margin-top:14px"><h3>Datos que requieren tu decisión <small>${IC.length}</small></h3>
+   ${IC.length?IC.map(x=>`<div class="small" style="margin:6px 0;line-height:1.5"><span class="chip ${x.info?'c-mut':'c-warn'}">${esc(x.tipo)}</span> ${x.id?`<a href="javascript:void 0" data-id="${esc(x.id)}">${esc(x.txt)}</a>`:esc(x.txt)}</div>`).join(''):'<p class="small"><span class="chip c-ok">Sin pendientes</span> No hay contradicciones entre hojas.</p>'}
+  </div>`;
 },
 matriz(){
   const r=ST.mx;
