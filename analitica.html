@@ -285,6 +285,14 @@ function rows(name){
 const g=(o,k)=>o?(o[norm(k)]??''):'';
 const sid=v=>{let t=String(v==null?'':v).trim();if(/^\d+(\.0+)?$/.test(t))t=String(parseInt(t,10));return t};
 
+const MESES={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,set:9,oct:10,nov:11,dic:12};
+function perDe(v){if(!v)return '';const t=String(v).trim();let m=t.match(/^(\d{4})\s*[-_./ ]\s*0?([12])$/);if(m)return m[1]+'-'+m[2];
+  const d=v instanceof Date?v:toDate(v);if(d&&!isNaN(d))return d.getFullYear()+'-'+(d.getMonth()<6?1:2);
+  const n=t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();const y=n.match(/(19|20)\d{2}/);const mm=n.match(/\b(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*/);
+  if(y&&mm)return y[0]+'-'+(MESES[mm[1]]<=6?1:2);
+  if(mm&&n.match(/\b\d{1,2}\b/)){const mo=MESES[mm[1]],dd=+n.match(/\b(\d{1,2})\b/)[1];let yy=today.getFullYear();if(new Date(yy,mo-1,dd)>today)yy--;return yy+'-'+(mo<=6?1:2)}
+  return ''}
+function semEntre(coh,per){const a=String(coh||'').match(/(\d{4})\s*-\s*([12])/),b=String(per||'').match(/(\d{4})-([12])/);if(!a||!b)return null;return (+b[1]-+a[1])*2+(+b[2]-+a[2])+1}
 function semestres(coh){const m=String(coh||'').match(/(\d{4})\s*-\s*([12])/);if(!m)return null;
   const Y=today.getFullYear(),P=today.getMonth()<6?1:2;return (Y-+m[1])*2+(P-+m[2])+1}
 
@@ -349,6 +357,8 @@ function build(){
     s.anio=s.sems==null?'':s.sems>8?'Más de 4 años':['Primer año','Segundo año','Tercer año','Cuarto año'][Math.ceil(s.sems/2)-1]||'';
     s.sem=s.sems!=null?'Semestre '+s.sems:'';
     s.ubic=s.estado==='Activo'?(s.esp||s.anio):'';
+    s.pgrado='';s.pgFuente='';if(s.estado==='Graduado'){const pe=perDe(g(r,'Periodo de grado'));const pt=s.T?perDe(g(s.T,'Fecha defensa')):'';s.pgrado=pe||pt;s.pgFuente=pe?'Seguimiento':pt?'Fecha de defensa':'';
+      s.semGrado=s.pgrado?semEntre(s.cohorte,s.pgrado):null;if(s.pgrado){s.anio='Graduado en '+s.pgrado;s.sem=s.semGrado?s.semGrado+' semestres':'';s.ubic='Graduado '+s.pgrado}}
     triang(s);
     s.hs=hitoStates(s);s.hdone=Object.values(s.hs).filter(v=>v===2).length;
     return s});
@@ -357,6 +367,7 @@ function build(){
     if(s.estado==='Activo'&&(s.mencion||SI(g(s.h,'Defensa'))))ST.incons.push({tipo:'Activo con defensa',id:s.id,txt:`${s.nombre} está activo(a), pero figura con ${s.mencion?'mención «'+s.mencion+'»':'defensa realizada'}${s.T?' (fila de la hoja de tesis con su ID)':''}. Verifica si el ID de esa fila es correcto o si ya se graduó.`});
     if(s.D&&/organiz|pendiente|program/i.test(g(s.D,'Estado'))&&s.P&&g(s.P,'Resultado disertación'))ST.incons.push({tipo:'Disertación sin cerrar',id:s.id,txt:`${s.nombre}: en «Disertaciones» figura «${g(s.D,'Estado')}», pero en «Evaluación proyecto» ya tiene resultado «${g(s.P,'Resultado disertación')}». Actualiza el estado en Disertaciones.`});
     if(s.estado==='Activo'&&SI(g(s.h,'Tesis entregada'))&&!s.T)ST.incons.push({tipo:'Tesis sin registro',id:s.id,info:1,txt:`${s.nombre}: figura con tesis entregada, pero no tiene fila en la hoja de tesis.`})});
+  {const sg=ST.est.filter(s=>s.estado==='Graduado'&&!s.pgrado);if(sg.length)ST.incons.push({tipo:'Graduados sin periodo de grado',info:1,txt:`${sg.length} graduado(s) sin periodo de grado: ${sg.map(s=>s.nombre).join(', ')}. Escríbelo (ej.: 2026-2) en Seguimiento › columna «Periodo de grado».`})}
   ST.est.forEach(s=>s.alerts=alertas(s));
 }
 
@@ -526,7 +537,7 @@ resumen(L){
   return `<div class="kpis">
    <div class="kpi dk" ${dk('Estudiantes (filtro actual)',['Activo','Graduado','Retirado'].map(e=>({l:e+'s',s:L.filter(s=>s.estado===e)})))}><div class="l">Estudiantes (filtro)</div><div class="v">${L.length}</div><div class="s">${ST.est.length} en la matriz</div></div>
    <div class="kpi" ${dk('Estudiantes activos',[{l:'Activos',s:L.filter(s=>s.estado==='Activo')}])}><div class="l">Activos</div><div class="v">${cE.Activo||0}</div><div class="s">${pct(cE.Activo||0,L.length)}% del filtro</div></div>
-   <div class="kpi ok" ${dk('Graduados',[{l:'Graduados',s:L.filter(s=>s.estado==='Graduado')}],{col:{h:'Resultado tesis',f:s=>esc(s.mencion||'—')}})}><div class="l">Graduados</div><div class="v">${cE.Graduado||0}</div><div class="s">Eficiencia terminal ${pct(grad,grad+ret)}%</div></div>
+   <div class="kpi ok" ${dk('Graduados',[{l:'Graduados',s:L.filter(s=>s.estado==='Graduado')}],{col:{h:'Resultado tesis',f:s=>esc(s.mencion||'—')}})}><div class="l">Graduados</div><div class="v">${cE.Graduado||0}</div><div class="s">Eficiencia terminal ${pct(grad,grad+ret)}%${(()=>{const G=L.filter(x=>x.semGrado);return G.length?` · duración media ${fmt1(G.reduce((a,x)=>a+x.semGrado,0)/G.length)} sem. (${G.length} con periodo de grado)`:''})()}</div></div>
    <div class="kpi gr" ${dk('Retirados',[{l:'Retirados',s:L.filter(s=>s.estado==='Retirado')}])}><div class="l">Retirados</div><div class="v">${cE.Retirado||0}</div><div class="s">Deserción histórica ${pct(ret,all.length)}%</div></div>
    <div class="kpi" ${dk('Avance del plan de estudios (activos)',[{l:'Plan en curso',s:act.filter(s=>s.avance<1),cls:'c-warn'},{l:'Plan completo (18/18)',s:act.filter(s=>s.avance>=1),cls:'c-ok'}],{col:{h:'Asignaturas',f:s=>`${s.aprob}/18${s.ed.length?` · ${s.ed.length} ED`:''}`}})}><div class="l">Avance plan (activos)</div><div class="v">${Math.round(avg*100)}%</div><div class="s">${act.filter(s=>s.avance>=1).length} con plan completo</div></div>
    <div class="kpi" ${dk('Promedio académico',[{l:'Promedio menor a 4,0',s:pr.filter(s=>s.prom<4),cls:'c-warn'},{l:'Promedio 4,0 – 4,49',s:pr.filter(s=>s.prom>=4&&s.prom<4.5)},{l:'Promedio 4,5 o más',s:pr.filter(s=>s.prom>=4.5),cls:'c-ok'}],{col:{h:'Promedio',f:s=>`<b>${fmt1(s.prom)}</b>`}})}><div class="l">Promedio académico</div><div class="v">${fmt1(prom)}</div><div class="s">Escala 0–5</div></div>
@@ -884,6 +895,7 @@ const SN=['','Sí','No'];
 const EDIT_COLS=[
  {h:'Estudiantes',c:'Estado',o:['Activo','Graduado','Retirado']},
  {h:'Estudiantes',c:'Situación especial',o:['','Semestre de gracia','Prórroga 1','Prórroga 2']},
+ {h:'Estudiantes',c:'Periodo de grado',t:'txt'},
  {h:'Hitos',c:'Anteproyecto',o:['','Aprobado','Pendiente']},
  {h:'Hitos',c:'Proyecto',o:['','Aprobado con disertación','Aprobado','En evaluación','No entregado']},
  {h:'Hitos',c:'Disertó',o:SN},
@@ -1168,7 +1180,7 @@ function drillAsig(a,base){
 function showDrill(d){
   ST.lastDrill=d;const tot=new Set(d.groups.flatMap(g=>g.s.map(s=>s.id))).size;const col=d.opt.col;
   const tbl=g=>`<div class="tbl" style="max-height:none"><table><thead><tr><th style="min-width:220px">Estudiante</th><th>Estado</th><th>Año · Semestre</th><th style="min-width:200px">Línea · Director</th>${col?`<th>${esc(col.h)}</th>`:''}<th>Avance</th><th>Hitos</th><th>Alertas</th></tr></thead><tbody>
-   ${[...g.s].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(s=>`<tr class="clk" data-sid="${esc(s.id)}"><td><b>${esc(s.nombre)}</b><div class="small muted">ID ${esc(s.id)} · Cohorte ${esc(s.cohorte)}</div></td><td>${chipE(s.estado)}</td><td class="small" style="white-space:nowrap">${s.sems?esc(s.anio)+'<br>'+esc(s.sem):'—'}${s.esp?`<div><span class="chip c-warn">${esc(s.esp)}</span></div>`:''}</td><td class="small">${esc(s.linea||'—')}<div class="muted">${esc(s.dir||'Sin director')}</div></td>${col?`<td class="small">${col.f(s)}</td>`:''}<td style="white-space:nowrap">${pbar(s.avance)}</td><td style="white-space:nowrap">${mini(s)}</td><td>${alChips(s)}</td></tr>`).join('')}</tbody></table></div>`;
+   ${[...g.s].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(s=>`<tr class="clk" data-sid="${esc(s.id)}"><td><b>${esc(s.nombre)}</b><div class="small muted">ID ${esc(s.id)} · Cohorte ${esc(s.cohorte)}</div></td><td>${chipE(s.estado)}</td><td class="small" style="white-space:nowrap">${s.sems?esc(s.anio)+'<br>'+esc(s.sem):s.pgrado?'Graduado '+esc(s.pgrado)+(s.semGrado?'<br>'+s.semGrado+' semestres':''):'—'}${s.esp?`<div><span class="chip c-warn">${esc(s.esp)}</span></div>`:''}</td><td class="small">${esc(s.linea||'—')}<div class="muted">${esc(s.dir||'Sin director')}</div></td>${col?`<td class="small">${col.f(s)}</td>`:''}<td style="white-space:nowrap">${pbar(s.avance)}</td><td style="white-space:nowrap">${mini(s)}</td><td>${alChips(s)}</td></tr>`).join('')}</tbody></table></div>`;
   $('#pane').innerHTML=`<div class="fh"><div class="acts"><button class="hbtn" id="dCsv">CSV</button><button class="hbtn" onclick="closeF()">✕</button></div>
    <div class="small" style="opacity:.8;text-transform:uppercase;letter-spacing:.08em">Detalle del dato</div><h2>${esc(d.title)}</h2>
    <div class="meta">${tot} estudiante${tot===1?'':'s'}${d.opt.sub?' · '+esc(d.opt.sub):''} · clic en un estudiante para ver su ficha 360°</div></div>
