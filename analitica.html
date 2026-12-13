@@ -317,7 +317,7 @@ function build(){
       if(jur.length&&jur.every(k=>g(T,'Resultado '+k))&&!SI(cur('Evaluaciones tesis recibidas')))set('Evaluaciones tesis recibidas','Sí','Evaluación tesis');
       if(mt&&!SI(cur('Defensa')))set('Defensa','Sí','Evaluación tesis');
       if(mt&&canM(cur('Resultado tesis'))!==mt)set('Resultado tesis',mt,'Evaluación tesis')}
-    const rd=(P&&g(P,'Resultado disertación'))||(D&&g(D,'Resultado'))||'';
+    const cp=String(cur('Calificación proyecto'));const rd=(P&&g(P,'Resultado disertación'))||(D&&g(D,'Resultado'))||(SI(cur('Disertó'))&&/^(sobresaliente|suficiente|insuficiente)$/i.test(cp.trim())?cp.trim():'');
     if(P){const r1=norm(g(P,'Resultado 1')),r2=norm(g(P,'Resultado 2'));const ap=r1.includes('aprob')&&(!g(P,'Evaluador 2')||r2.includes('aprob'));const pr=norm(cur('Proyecto'));
       if(ap){const v=rd?'Aprobado con disertación':'Aprobado';if(!(pr==='aprobadocondisertacion'||(pr==='aprobado'&&!rd)))set('Proyecto',v,'Evaluación proyecto')}
       else if(!pr&&(g(P,'Evaluador 1')||g(P,'Fecha entrega')))set('Proyecto','En evaluación','Evaluación proyecto')}
@@ -355,6 +355,7 @@ function build(){
   ST.byId={};ST.est.forEach(s=>ST.byId[s.id]=s);
   ST.est.forEach(s=>{const mt=s.T?canM(g(s.T,'Resultado defensa')):'',mh=canM(g(s.h0,'Resultado tesis'));s.mencion=mt||mh;s.menFuente=mt?'Evaluación tesis':mh?'Proceso estudiantes':'';
     if(s.estado==='Activo'&&(s.mencion||SI(g(s.h,'Defensa'))))ST.incons.push({tipo:'Activo con defensa',id:s.id,txt:`${s.nombre} está activo(a), pero figura con ${s.mencion?'mención «'+s.mencion+'»':'defensa realizada'}${s.T?' (fila de la hoja de tesis con su ID)':''}. Verifica si el ID de esa fila es correcto o si ya se graduó.`});
+    if(s.D&&/organiz|pendiente|program/i.test(g(s.D,'Estado'))&&s.P&&g(s.P,'Resultado disertación'))ST.incons.push({tipo:'Disertación sin cerrar',id:s.id,txt:`${s.nombre}: en «Disertaciones» figura «${g(s.D,'Estado')}», pero en «Evaluación proyecto» ya tiene resultado «${g(s.P,'Resultado disertación')}». Actualiza el estado en Disertaciones.`});
     if(s.estado==='Activo'&&SI(g(s.h,'Tesis entregada'))&&!s.T)ST.incons.push({tipo:'Tesis sin registro',id:s.id,info:1,txt:`${s.nombre}: figura con tesis entregada, pero no tiene fila en la hoja de tesis.`})});
   ST.est.forEach(s=>s.alerts=alertas(s));
 }
@@ -581,9 +582,10 @@ notas(L){
    ${lost.map(s=>`<tr class="clk" data-id="${esc(s.id)}"><td>${esc(s.nombre)}</td><td>${chipE(s.estado)}</td><td>${s.perdidas.map(a=>`${esc(a)} (${fmt1(s.best[a].n)})`).join('<br>')||'—'}</td><td>${s.ed.map(esc).join('<br>')||'—'}</td></tr>`).join('')}</tbody></table></div></div>`:''}`;
 },
 evaluaciones(L){
-  const ids=new Set(L.map(s=>s.id));const inL=r=>ids.has(sid(g(r,'ID')));
+  const ids=new Set(L.map(s=>s.id));const inL=r=>ids.has(r._id);
   const P=ST.proy.filter(inL),D=ST.dis.filter(inL),SB=ST.sub.filter(inL),E=ST.eti.filter(inL);
-  const res=sortObj(count(D,r=>g(r,'Resultado')||'Sin resultado'));
+  const rdS=s=>{const v=String(g(s.h,'Resultado disertación')||'').trim();return v?v.charAt(0).toUpperCase()+v.slice(1).toLowerCase():'Sin resultado'};const DS=L.filter(s=>s.D||g(s.h,'Resultado disertación')||(s.P&&g(s.P,'Resultado disertación')));
+  const res=sortObj(count(DS,rdS));
   const pst=sortObj(count(L.filter(s=>s.estado==='Activo'),s=>g(s.h,'Proyecto')||'Sin registro'));
   const et=sortObj(count(L.filter(s=>s.E||g(s.h,'Aval ética')),s=>g(s.h,'Aval ética')||'Sin registro'));
   const rc=k=>/sobresal|aprob|^ok/i.test(k)?'#639922':/sufic/i.test(k)?'#378ADD':/insuf|reprob|no entreg/i.test(k)?'#E24B4A':'#9AA5B4';
@@ -591,19 +593,19 @@ evaluaciones(L){
   const nm=r=>`<b>${esc(g(r,'Nombre'))}</b>`;
   return `<div class="grid g3">
    <div class="card"><h3>Estado del proyecto doctoral <small>activos</small></h3>${bars(pst.map(([l,v])=>({l,v,c:rc(l),d:dk(`Proyecto doctoral: ${l}`,[{l:'Activos',s:L.filter(s=>s.estado==='Activo'&&(g(s.h,'Proyecto')||'Sin registro')===l)}],{col:{h:'Calificación',f:s=>esc(g(s.h,'Calificación proyecto')||'—')}})})))}</div>
-   <div class="card"><h3>Resultados de disertación</h3>${bars(res.map(([l,v])=>({l,v,c:rc(l),d:dk(`Disertación: ${l}`,[{l:'Estudiantes',s:ids2s(D.filter(r=>(g(r,'Resultado')||'Sin resultado')===l).map(r=>sid(g(r,'ID'))))}],{col:{h:'Fecha · Evaluadores',f:s=>s.D?`${fdate(g(s.D,'Fecha disertación'))}<br>${esc(g(s.D,'Evaluador 1'))}<br>${esc(g(s.D,'Evaluador 2'))}`:'—'}})})))}</div>
+   <div class="card"><h3>Resultados de disertación</h3>${bars(res.map(([l,v])=>({l,v,c:rc(l),d:dk(`Disertación: ${l}`,[{l:'Estudiantes',s:DS.filter(s=>rdS(s)===l)}],{col:{h:'Fecha · Evaluadores',f:s=>s.D?`${fdate(g(s.D,'Fecha disertación'))}<br>${esc(g(s.D,'Evaluador 1'))}<br>${esc(g(s.D,'Evaluador 2'))}`:'—'}})})))}</div>
    <div class="card"><h3>Aval de ética</h3>${bars(et.map(([l,v])=>({l,v,d:dk(`Aval de ética: ${l}`,[{l:'Estudiantes',s:L.filter(s=>(s.E||g(s.h,'Aval ética'))&&(g(s.h,'Aval ética')||'Sin registro')===l)}],{col:{h:'Proceso',f:s=>s.E?esc(g(s.E,'Proceso')||g(s.E,'Respuesta facultad')||'—'):'—'}}),c:/aprob/i.test(l)?'#639922':/tr[aá]mite/i.test(l)?'#378ADD':'#BA7517'})))}</div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Evaluación del proyecto doctoral <small>${P.length} registros</small></h3><div class="tbl" style="max-height:420px"><table><thead><tr><th>Estudiante</th><th>Entrega</th><th>Evaluador 1</th><th>Resultado 1</th><th>Evaluador 2</th><th>Resultado 2</th><th>Disertación</th></tr></thead><tbody>
-   ${P.map(r=>`<tr class="clk" data-id="${esc(sid(g(r,'ID')))}"><td>${nm(r)}</td><td class="small">${fdate(g(r,'Fecha entrega'))}</td><td class="small">${esc(g(r,'Evaluador 1'))}</td><td>${chipR(g(r,'Resultado 1'))}</td><td class="small">${esc(g(r,'Evaluador 2'))}</td><td>${chipR(g(r,'Resultado 2'))}</td><td>${chipR(g(r,'Resultado disertación'))}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin registros</td></tr>'}</tbody></table></div></div>
+   ${P.map(r=>`<tr class="clk" data-id="${esc(r._id)}"><td>${nm(r)}</td><td class="small">${fdate(g(r,'Fecha entrega'))}</td><td class="small">${esc(g(r,'Evaluador 1'))}</td><td>${chipR(g(r,'Resultado 1'))}</td><td class="small">${esc(g(r,'Evaluador 2'))}</td><td>${chipR(g(r,'Resultado 2'))}</td><td>${chipR(g(r,'Resultado disertación')||((ST.byId[r._id]&&g(ST.byId[r._id].h,'Resultado disertación'))||''))}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin registros</td></tr>'}</tbody></table></div></div>
   <div class="grid g2" style="margin-top:14px">
    <div class="card"><h3>Disertaciones · examen de especificidad <small>${D.length}</small></h3><div class="tbl" style="max-height:420px"><table><thead><tr><th>Estudiante</th><th>Fecha</th><th>Evaluadores</th><th>Resultado</th></tr></thead><tbody>
-    ${D.map(r=>`<tr class="clk" data-id="${esc(sid(g(r,'ID')))}"><td>${nm(r)}</td><td class="small">${fdate(g(r,'Fecha disertación'))}</td><td class="small">${esc(g(r,'Evaluador 1'))}<br>${esc(g(r,'Evaluador 2'))}</td><td>${chipR(g(r,'Resultado'))}</td></tr>`).join('')}</tbody></table></div></div>
+    ${D.map(r=>`<tr class="clk" data-id="${esc(r._id)}"><td>${nm(r)}</td><td class="small">${fdate(g(r,'Fecha disertación'))}</td><td class="small">${esc(g(r,'Evaluador 1'))}<br>${esc(g(r,'Evaluador 2'))}</td><td>${chipR(g(r,'Resultado')||((ST.byId[r._id]&&g(ST.byId[r._id].h,'Resultado disertación'))||''))}</td></tr>`).join('')}</tbody></table></div></div>
    <div class="card"><h3>Subcomisión · evaluadores aprobados <small>${SB.length}</small></h3><div class="tbl" style="max-height:420px"><table><thead><tr><th>Estudiante</th><th>Fecha</th><th>Aprobados</th><th>Opcionales</th></tr></thead><tbody>
-    ${SB.map(r=>`<tr class="clk" data-id="${esc(sid(g(r,'ID')))}"><td>${nm(r)}<div class="small muted">Dir. línea: ${esc(g(r,'Director de línea')||'—')}</div></td><td class="small">${fdate(g(r,'Fecha subcomisión'))}</td><td class="small">${[g(r,'Aprobado 1'),g(r,'Aprobado 2')].filter(Boolean).map(esc).join('<br>')||'—'}</td><td class="small">${[g(r,'Opcional 1'),g(r,'Opcional 2')].filter(Boolean).map(esc).join('<br>')||'—'}</td></tr>`).join('')}</tbody></table></div></div>
+    ${SB.map(r=>`<tr class="clk" data-id="${esc(r._id)}"><td>${nm(r)}<div class="small muted">Dir. línea: ${esc(g(r,'Director de línea')||'—')}</div></td><td class="small">${fdate(g(r,'Fecha subcomisión'))}</td><td class="small">${[g(r,'Aprobado 1'),g(r,'Aprobado 2')].filter(Boolean).map(esc).join('<br>')||'—'}</td><td class="small">${[g(r,'Opcional 1'),g(r,'Opcional 2')].filter(Boolean).map(esc).join('<br>')||'—'}</td></tr>`).join('')}</tbody></table></div></div>
   </div>
   ${E.length?`<div class="card" style="margin-top:14px"><h3>Trámite ante el Comité de Ética</h3><div class="tbl" style="max-height:340px"><table><thead><tr><th>Estudiante</th><th>Respuesta facultad</th><th>Proceso</th><th>Respuesta universidad</th></tr></thead><tbody>
-   ${E.map(r=>`<tr class="clk" data-id="${esc(sid(g(r,'ID')))}"><td>${nm(r)}</td><td class="small">${esc(g(r,'Respuesta facultad')||'—')}</td><td class="small">${esc(g(r,'Proceso')||'—')}</td><td class="small">${esc(g(r,'Respuesta universidad')||'—')}</td></tr>`).join('')}</tbody></table></div></div>`:''}`;
+   ${E.map(r=>`<tr class="clk" data-id="${esc(r._id)}"><td>${nm(r)}</td><td class="small">${esc(g(r,'Respuesta facultad')||'—')}</td><td class="small">${esc(g(r,'Proceso')||'—')}</td><td class="small">${esc(g(r,'Respuesta universidad')||'—')}</td></tr>`).join('')}</tbody></table></div></div>`:''}`;
 },
 tesis(L){
   const ids=new Set(L.map(s=>s.id));const T=ST.tes.filter(r=>ids.has(r._id));L.filter(s=>s.mencion&&!s.T).forEach(s=>T.push({_id:s.id,_sin:1,[norm('Estado')]:'Aprobada',[norm('Resultado defensa')]:s.mencion}));
