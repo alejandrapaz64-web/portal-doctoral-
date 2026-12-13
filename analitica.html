@@ -268,6 +268,67 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
 .subtabs button{border-radius:999px}
 .cv-title{font-family:'Playfair Display',Georgia,serif!important;font-weight:600!important;letter-spacing:.01em!important;color:#003865!important}
 .cv-logo{height:64px!important;width:auto}
+.cv-title{text-transform:none!important;line-height:1.08!important}
+.cv-line{width:64px;height:3px;border-radius:2px;background:linear-gradient(90deg,#003865,#1A7BC4);margin:16px 0 14px}
+.cv-sub{color:#4A5A70!important;font-weight:400!important;letter-spacing:.01em}
+
+/* ===== Adaptativo iPad / celular ===== */
+@media(max-width:700px){
+ .fh{padding:16px}
+ .fh.fh-logo{flex-direction:column;align-items:flex-start;gap:12px}
+ .fh-t{padding-right:0!important;width:100%}
+ .fh .acts{position:absolute;top:14px;right:14px}
+ .fh-lg img{height:40px}
+ .filters select{flex:1 1 calc(50% - 6px)!important;width:auto!important}
+ .filters input{flex:1 1 100%!important}
+ .header.hero .badge:first-child{display:none}
+ .tl{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:16px;overflow:visible!important}
+ .tl .st{min-width:0!important;font-size:11px}
+}
+
+@media(max-width:1180px){
+ .hero-top{flex-wrap:wrap;row-gap:14px}
+ .header.hero .hdr-right{order:3;width:100%;justify-content:flex-start;margin-left:0}
+ .hero-body{flex-direction:column;align-items:flex-start;gap:18px}
+ .hero-kpis{width:100%}
+ .hk{flex:1;min-width:0}
+ .hero-title{font-size:36px}
+ nav.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ nav.tabs::-webkit-scrollbar{display:none}
+ nav.tabs button,nav.tabs a{flex:none;white-space:nowrap}
+}
+@media(max-width:700px){
+ .wrap{padding:10px 10px 36px}
+ .header.hero{padding:16px 16px 44px;border-radius:16px}
+ .header.hero .logo-img{height:44px}
+ .header.hero .header-logo-box{padding:9px 14px}
+ .hero-sep{display:none}
+ .hero-org-n{white-space:normal;font-size:14px}
+ .header.hero .badge{font-size:11px;padding:5px 10px;white-space:normal}
+ .header.hero .hbtn{padding:7px 12px;font-size:12px}
+ .hero-eye{font-size:10px;letter-spacing:.12em}
+ .hero-title{font-size:28px}
+ .hero-kpis{gap:8px}
+ .hk{padding:10px 10px}
+ .hk b{font-size:22px}
+ .hk span{font-size:9.5px;letter-spacing:.06em}
+ nav.tabs{margin:-24px 6px 12px;top:4px;border-radius:14px}
+ nav.tabs button{padding:9px 12px;font-size:13px}
+ .filters{padding:10px}
+ .filters select,.filters input{flex:1 1 100%;min-width:0;width:100%}
+ .filters .info{margin-left:0}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .kpi .v{font-size:28px}
+ .hall{grid-template-columns:1fr}
+ .card{padding:16px 14px}
+ .card h3{font-size:17px}
+ .card h3 button,.card h3 .btn{float:none!important;display:block;margin-top:8px}
+ .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .vsel{grid-template-columns:repeat(2,1fr)}
+ .dfbar .seg{flex-wrap:wrap}
+ .subtabs{flex-wrap:nowrap;overflow-x:auto}
+ .subtabs button{flex:none;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -289,7 +350,7 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
   <section id="loader">
     <div class="cv-panel">
       <img class="cv-logo" id="cvLogo" alt="Universidad de La Sabana">
-      <h1 class="cv-title">DOCTORADO<br>EN EDUCACIÓN</h1>
+      <h1 class="cv-title">Doctorado<br>en Educación</h1><div class="cv-line"></div>
       <div class="cv-sub">NEXO 360 · Seguimiento y analítica del programa</div>
       <div class="cv-login">
         <label for="gKey">Clave de ingreso</label>
