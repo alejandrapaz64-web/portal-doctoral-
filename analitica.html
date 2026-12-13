@@ -381,7 +381,7 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
     <div id="view"></div>
   </section>
 
-  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 12-dic-2026 · 9:40 p. m.</span></footer>
+  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 12-dic-2026 · 9:55 p. m.</span></footer>
 </div>
 
 <div id="drawer"><div class="pane" id="pane"></div></div>
@@ -909,13 +909,28 @@ function ficha(id,back){ST.fichaId=id;$('#pane').classList.remove('wide');
 }
 function closeF(){$('#drawer').style.display='none'}
 const ES_MOVIL=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function ensureH2P(){return new Promise((res,rej)=>{if(window.html2pdf)return res();const a=['https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js','https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'];
-  const t=i=>{if(i>=a.length)return rej(new Error('No se pudo cargar el generador de PDF. Revisa tu conexión.'));const sc=document.createElement('script');sc.src=a[i];sc.onload=()=>res();sc.onerror=()=>t(i+1);document.head.appendChild(sc)};t(0)})}
+function loadJs(urls){return new Promise((res,rej)=>{const t=i=>{if(i>=urls.length)return rej(new Error('No se pudo cargar el generador de PDF. Revisa tu conexión.'));const sc=document.createElement('script');sc.src=urls[i];sc.onload=()=>res();sc.onerror=()=>t(i+1);document.head.appendChild(sc)};t(0)})}
+async function ensurePdfLibs(){if(!window.html2canvas)await loadJs(['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js']);
+  if(!(window.jspdf&&window.jspdf.jsPDF))await loadJs(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'])}
 async function pdfFicha(btn){const s=ST.byId[ST.fichaId];const pane=$('#drawer .pane');if(!pane)return;const lbl=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Generando PDF…'}
-  try{await ensureH2P();const el=document.createElement('div');el.className='pdfdoc';el.innerHTML=pane.innerHTML;el.querySelectorAll('.acts,button').forEach(x=>x.remove());
-    if(ST.priv)el.querySelectorAll('.pv').forEach(x=>{x.textContent='••••••';x.classList.remove('pv')});
-    await html2pdf().set({margin:[8,8,10,8],filename:`${s?s.nombre:'Ficha'} - NEXO Doctoral 360.pdf`,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#F0F2F5',windowWidth:700},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['avoid-all','css']}}).from(el).save();
-    toast('PDF descargado')}catch(e){toast(esc(e.message||String(e)),'err')}if(btn){btn.disabled=false;btn.textContent=lbl}}
+  let fr;try{await ensurePdfLibs();
+    const W=820;fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText=`position:fixed;left:-${W+200}px;top:0;width:${W}px;height:1200px;border:0;visibility:hidden`;document.body.appendChild(fr);
+    const css=[...document.querySelectorAll('style,link[rel=stylesheet]')].map(x=>x.outerHTML).join('');
+    const d=fr.contentDocument;d.open();d.write(`<!doctype html><html lang="es"><head><meta charset="utf-8">${css}<style>body{margin:0;background:#F0F2F5}.pdfdoc{width:${W}px;padding:0}.acts,button{display:none!important}.fh{position:static!important}.fh-t{padding-right:0!important}#drawer{display:none}</style></head><body><div class="pdfdoc">${pane.innerHTML}</div></body></html>`);d.close();
+    const root=d.querySelector('.pdfdoc');if(ST.priv)root.querySelectorAll('.pv').forEach(x=>{x.textContent='••••••';x.classList.remove('pv')});
+    try{await d.fonts.ready}catch(e){}await new Promise(r=>setTimeout(r,350));
+    const sc=2,cv=await html2canvas(root,{scale:sc,backgroundColor:'#F0F2F5',useCORS:true,windowWidth:W,width:W,scrollX:0,scrollY:0,x:0,y:0});
+    const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});const pw=210,ph=297,m=8,cw=pw-2*m,chMax=ph-2*m-4;
+    const pxPerMm=cv.width/cw,pageH=Math.floor(chMax*pxPerMm);
+    const rt=root.getBoundingClientRect().top;const cuts=[...root.querySelectorAll('.card,.kpi,.fh,.kpis,.grid>*')].map(e=>Math.round((e.getBoundingClientRect().bottom-rt)*sc)+Math.round(6*sc)).filter(v=>v>0&&v<cv.height).sort((a,b)=>a-b);
+    let y=0,first=true;while(y<cv.height-4){let end=Math.min(y+pageH,cv.height);if(end<cv.height){const c=cuts.filter(v=>v>y+pageH*0.35&&v<=y+pageH);if(c.length)end=c[c.length-1]}
+      const h=end-y;const pc=document.createElement('canvas');pc.width=cv.width;pc.height=h;const g=pc.getContext('2d');g.fillStyle='#F0F2F5';g.fillRect(0,0,pc.width,h);g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(!first)pdf.addPage();first=false;pdf.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',m,m,cw,h/pxPerMm);y=end}
+    const name=`${s?s.nombre:'Ficha'} - NEXO Doctoral 360.pdf`;const blob=pdf.output('blob');
+    const file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|iPod/i.test(navigator.userAgent+(navigator.maxTouchPoints>1?'iPad':''))){try{await navigator.share({files:[file],title:name});toast('PDF listo');return}catch(e){if(e&&e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('PDF descargado')}
+  catch(e){toast(esc(e.message||String(e)),'err')}finally{if(fr)fr.remove();if(btn){btn.disabled=false;btn.textContent=lbl}}}
 function printFicha(btn){if(ES_MOVIL)return pdfFicha(btn);const old=document.title;const s=ST.byId[ST.fichaId];if(s)document.title=`${s.nombre} - NEXO Doctoral 360`;document.body.classList.add('printing');
   setTimeout(()=>{window.print();document.body.classList.remove('printing');setTimeout(()=>document.title=old,500)},50)}
 $('#drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeF()});
