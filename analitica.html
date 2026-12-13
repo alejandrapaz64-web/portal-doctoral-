@@ -39,7 +39,7 @@ nav.tabs .cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9p
 .filters .info{margin-left:auto;color:var(--mut);font-size:12px}
 .grid{display:grid;gap:14px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:1000px){.g2,.g3,.g4{grid-template-columns:1fr}}
+@media(max-width:1000px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}.yrs{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g21{grid-template-columns:minmax(0,1fr)!important}}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
 .card h3{margin:0 0 12px;font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--az)}
 .card h3 small{text-transform:none;letter-spacing:0;color:var(--mut);font-weight:400;margin-left:6px}
@@ -284,6 +284,18 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
  .header.hero .badge:first-child{display:none}
  .tl{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:16px;overflow:visible!important}
  .tl .st{min-width:0!important;font-size:11px}
+ .kv{grid-template-columns:112px minmax(0,1fr)!important;font-size:13px}
+ .kv>div,.kv a{overflow-wrap:anywhere;word-break:break-word;min-width:0}
+ .pg{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #drawer .pane{overflow-x:hidden}
+ .fh{overflow:hidden;position:relative!important}
+ .fh-t{width:100%;min-width:0}
+ .fh-t h2,.fh-t div{overflow-wrap:anywhere}
+ .pbar{width:44px!important}
+ small{overflow-wrap:anywhere}
+ .yrs,.g21{grid-template-columns:minmax(0,1fr)!important}
+ .bars .row{grid-template-columns:minmax(0,42%) minmax(0,1fr) 44px}
+ .card,.grid>*{min-width:0}
 }
 
 @media(max-width:1180px){
@@ -330,6 +342,7 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
  .subtabs button{flex:none;white-space:nowrap}
 }
 .hk b,.hz .n,.kpi .v,.cv-title,.hero-title{font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'lnum' 1,'tnum' 1}
+.pdfdoc{width:700px;background:#F0F2F5;padding:0}.pdfdoc .tl{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}.pdfdoc .tl .st{min-width:0!important}.pdfdoc .grid.g2,.pdfdoc .grid.g3{grid-template-columns:minmax(0,1fr)!important}.pdfdoc .kv{grid-template-columns:150px minmax(0,1fr)!important}.pdfdoc .kv>div{overflow-wrap:anywhere}.pdfdoc .pg{grid-template-columns:repeat(6,minmax(0,1fr))!important}.pdfdoc .fh{position:static!important;border-radius:0}.pdfdoc .card,.pdfdoc .kpi{break-inside:avoid}
 </style>
 </head>
 <body>
@@ -368,7 +381,7 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
     <div id="view"></div>
   </section>
 
-  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 12-dic-2026 · 9:10 p. m.</span></footer>
+  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 12-dic-2026 · 9:40 p. m.</span></footer>
 </div>
 
 <div id="drawer"><div class="pane" id="pane"></div></div>
@@ -843,7 +856,7 @@ plan(L){
    <div class="kpi" style="cursor:help" data-tip="${esc((()=>{const L=P.filter(p=>/invest/i.test(p.c));return '<b>Formación investigativa · '+L.length+' asignaturas</b><br>'+L.map(p=>p.a+' · '+p.y+' · '+p.cr+' cr.').join('<br>')})())}"><div class="l">Formación investigativa</div><div class="v">${P.filter(p=>/invest/i.test(p.c)).reduce((a,p)=>a+p.cr,0)}</div><div class="s">créditos</div></div>
    <div class="kpi"><div class="l">Plan oficial</div>${(()=>{const l=enlaces().find(x=>x.p==='Enlace plan de estudios');return l.u?`<div class="s" style="margin:8px 0 10px;line-height:1.5">Plan de estudios publicado en la página de la Universidad.</div><a class="btn" style="display:inline-block;text-decoration:none;padding:8px 14px" href="${esc(l.u)}" target="_blank" rel="noopener">Ver plan oficial ↗</a>`:'<div class="s muted" style="margin-top:8px;line-height:1.5">Agrega el enlace en la hoja «Parámetros» (fila «Enlace plan de estudios»).</div>'})()}</div>
   </div>
-  <div class="grid" style="grid-template-columns:repeat(${years.length},minmax(0,1fr))">${years.map(y=>`<div class="card"><h3>${esc(y)} <small>${P.filter(p=>p.y===y).reduce((a,p)=>a+p.cr,0)} créditos</small></h3>
+  <div class="grid yrs" style="grid-template-columns:repeat(${years.length},minmax(0,1fr))">${years.map(y=>`<div class="card"><h3>${esc(y)} <small>${P.filter(p=>p.y===y).reduce((a,p)=>a+p.cr,0)} créditos</small></h3>
    ${P.filter(p=>p.y===y).map(p=>{const n=act.filter(s=>s.best[p.a]&&s.best[p.a].n!=null&&s.best[p.a].n>=ST.min).length,ne=act.filter(s=>s.ed.includes(p.a)).length;return `<div class="pcard" ${drillAsig(p.a,L)} style="border:1px solid var(--line);border-left:4px solid ${/fundam/i.test(p.c)?'#8DB9E0':'#00508C'};border-radius:8px;padding:8px 10px;margin-bottom:8px">
     <div style="font-weight:600;font-size:13px">${esc(p.a)}</div><div class="small muted">${esc(p.c)} · ${p.cr} créditos</div>
     <div class="small" style="margin-top:5px" data-tip="${n} de ${act.length} activos la aprobaron${ne?` · ${ne} la cursan (ED)`:''}<br><i>Clic para ver quién la ha cursado y quién no</i>">${pbar(act.length?n/act.length:0)} <span class="muted">aprobada${ne?` · ${ne} en desarrollo`:''}</span></div></div>`}).join('')}</div>`).join('')}</div>
@@ -861,7 +874,7 @@ function ficha(id,back){ST.fichaId=id;$('#pane').classList.remove('wide');
   const link=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
   const P=s.P,T=s.T,D=s.D,SB=s.SB;
   const cls=c=>{if(!c)return['#F0F2F5','#B5BECB','—'];if(c.n==null)return norm(c.raw)==='ed'?['#FBF0DC','#8A560F','ED · en desarrollo']:['#F0F2F5','#4A5A70',esc(c.raw)];const n=c.n;if(n<ST.min)return['#FCE6E6','#B42F2E',fmt1(n)];return n>=4.5?['#00508C','#fff',fmt1(n)]:n>=4?['#8DB9E0','#0D1B2A',fmt1(n)]:['#E6EFF8','#0D1B2A',fmt1(n)]};
-  $('#pane').innerHTML=`<div class="fh fh-logo"><div class="fh-lg"><img src="data:image/png;base64,${LOGO_B64}" alt="Universidad de La Sabana"></div><div class="acts">${back&&ST.lastDrill?'<button class="hbtn" onclick="showDrill(ST.lastDrill)">← Volver al detalle</button>':''}<button class="hbtn" onclick="printFicha()">Imprimir / PDF</button><button class="hbtn" onclick="closeF()">✕</button></div>
+  $('#pane').innerHTML=`<div class="fh fh-logo"><div class="fh-lg"><img src="data:image/png;base64,${LOGO_B64}" alt="Universidad de La Sabana"></div><div class="acts">${back&&ST.lastDrill?'<button class="hbtn" onclick="showDrill(ST.lastDrill)">← Volver al detalle</button>':''}<button class="hbtn" onclick="printFicha(this)">${ES_MOVIL?'Descargar PDF':'Imprimir / PDF'}</button><button class="hbtn" onclick="closeF()">✕</button></div>
    <div class="fh-t"><div class="small" style="opacity:.8;text-transform:uppercase;letter-spacing:.08em">Ficha 360° del estudiante · Doctorado en Educación</div>
    <h2>${esc(s.nombre)}</h2><div class="meta">ID ${esc(s.id)} · ${esc(s.estado)} · Cohorte ${esc(s.cohorte||'—')}${s.anio?' · '+esc(s.anio)+' · '+esc(s.sem):''}${s.esp?' · '+esc(s.esp):''} · Fecha de consulta: ${today.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}</div></div></div>
   <div class="fb">
@@ -895,7 +908,15 @@ function ficha(id,back){ST.fichaId=id;$('#pane').classList.remove('wide');
   $('#drawer').style.display='block';$('#pane').scrollTop=0;
 }
 function closeF(){$('#drawer').style.display='none'}
-function printFicha(){const old=document.title;const s=ST.byId[ST.fichaId];if(s)document.title=`${s.nombre} - NEXO Doctoral 360`;document.body.classList.add('printing');
+const ES_MOVIL=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function ensureH2P(){return new Promise((res,rej)=>{if(window.html2pdf)return res();const a=['https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js','https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'];
+  const t=i=>{if(i>=a.length)return rej(new Error('No se pudo cargar el generador de PDF. Revisa tu conexión.'));const sc=document.createElement('script');sc.src=a[i];sc.onload=()=>res();sc.onerror=()=>t(i+1);document.head.appendChild(sc)};t(0)})}
+async function pdfFicha(btn){const s=ST.byId[ST.fichaId];const pane=$('#drawer .pane');if(!pane)return;const lbl=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Generando PDF…'}
+  try{await ensureH2P();const el=document.createElement('div');el.className='pdfdoc';el.innerHTML=pane.innerHTML;el.querySelectorAll('.acts,button').forEach(x=>x.remove());
+    if(ST.priv)el.querySelectorAll('.pv').forEach(x=>{x.textContent='••••••';x.classList.remove('pv')});
+    await html2pdf().set({margin:[8,8,10,8],filename:`${s?s.nombre:'Ficha'} - NEXO Doctoral 360.pdf`,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#F0F2F5',windowWidth:700},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['avoid-all','css']}}).from(el).save();
+    toast('PDF descargado')}catch(e){toast(esc(e.message||String(e)),'err')}if(btn){btn.disabled=false;btn.textContent=lbl}}
+function printFicha(btn){if(ES_MOVIL)return pdfFicha(btn);const old=document.title;const s=ST.byId[ST.fichaId];if(s)document.title=`${s.nombre} - NEXO Doctoral 360`;document.body.classList.add('printing');
   setTimeout(()=>{window.print();document.body.classList.remove('printing');setTimeout(()=>document.title=old,500)},50)}
 $('#drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeF()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeF()});
@@ -1132,7 +1153,7 @@ periodo(L){
    <div class="kpi" ${dk(`En desarrollo (ED) · ${per}`,[{l:'Estudiantes',s:ids2s(N.filter(n=>n.n==null).map(n=>n.id))}],{col:{h:'Asignaturas ED',f:s=>N.filter(n=>n.id===s.id&&n.n==null).map(n=>esc(n.a)).join('<br>')}})}><div class="l">En desarrollo (ED)</div><div class="v">${N.filter(n=>n.n==null).length}</div><div class="s">sin nota final</div></div>
    <div class="kpi ok"><div class="l">Con nota final</div><div class="v">${N.filter(n=>n.n!=null).length}</div><div class="s">${N.filter(n=>n.n!=null&&n.n<ST.min).length} bajo el mínimo</div></div>
    <div class="kpi bad" ${dk(`Activos sin inscripción en ${per}`,[{l:'Activos',s:sin}])}><div class="l">Activos sin inscripción</div><div class="v">${sin.length}</div><div class="s">en ${per}</div></div></div>
-  <div class="grid" style="grid-template-columns:2fr 1fr">
+  <div class="grid g21" style="grid-template-columns:2fr 1fr">
    <div class="card"><h3>Asignaturas inscritas por estudiante <small>${per}</small></h3><div class="tbl" style="max-height:620px"><table><thead><tr><th>Estudiante</th><th>Año · Semestre (hoy)</th><th>Asignaturas inscritas (nota o ED)</th><th>N.º</th><th>Créditos</th></tr></thead><tbody>
     ${S.map(({s,ns})=>`<tr class="clk" data-id="${esc(s.id)}"><td><b>${esc(s.nombre)}</b><div class="small muted">${esc(s.id)} · ${esc(s.cohorte||'')}</div></td><td class="small">${s.sems?esc(s.anio)+'<br>'+esc(s.sem):esc(s.estado||'')}</td>
      <td>${ns.map(n=>{const[c,v]=est(n);return `<span class="chip ${c}" style="margin:2px 4px 2px 0" title="${esc(n.a)}">${esc(SHORT[n.a]||n.a)} · ${v}</span>`}).join('')}</td><td>${ns.length}</td><td>${ns.reduce((b,n)=>b+(cr[n.a]||0),0)}</td></tr>`).join('')||`<tr><td colspan="5" class="empty">No hay inscripciones registradas en ${per}</td></tr>`}
