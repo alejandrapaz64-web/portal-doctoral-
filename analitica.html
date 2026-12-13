@@ -343,6 +343,7 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
 }
 .hk b,.hz .n,.kpi .v,.cv-title,.hero-title{font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'lnum' 1,'tnum' 1}
 .pdfdoc{width:700px;background:#F0F2F5;padding:0}.pdfdoc .tl{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}.pdfdoc .tl .st{min-width:0!important}.pdfdoc .grid.g2,.pdfdoc .grid.g3{grid-template-columns:minmax(0,1fr)!important}.pdfdoc .kv{grid-template-columns:150px minmax(0,1fr)!important}.pdfdoc .kv>div{overflow-wrap:anywhere}.pdfdoc .pg{grid-template-columns:repeat(6,minmax(0,1fr))!important}.pdfdoc .fh{position:static!important;border-radius:0}.pdfdoc .card,.pdfdoc .kpi{break-inside:avoid}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </style>
 </head>
 <body>
@@ -381,7 +382,7 @@ nav.tabs button.act{background:#003865;color:#fff;font-weight:600;box-shadow:0 4
     <div id="view"></div>
   </section>
 
-  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 12-dic-2026 · 9:55 p. m.</span></footer>
+  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 12-dic-2026 · 10:05 p. m.</span></footer>
 </div>
 
 <div id="drawer"><div class="pane" id="pane"></div></div>
@@ -916,7 +917,7 @@ async function pdfFicha(btn){const s=ST.byId[ST.fichaId];const pane=$('#drawer .
   let fr;try{await ensurePdfLibs();
     const W=820;fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText=`position:fixed;left:-${W+200}px;top:0;width:${W}px;height:1200px;border:0;visibility:hidden`;document.body.appendChild(fr);
     const css=[...document.querySelectorAll('style,link[rel=stylesheet]')].map(x=>x.outerHTML).join('');
-    const d=fr.contentDocument;d.open();d.write(`<!doctype html><html lang="es"><head><meta charset="utf-8">${css}<style>body{margin:0;background:#F0F2F5}.pdfdoc{width:${W}px;padding:0}.acts,button{display:none!important}.fh{position:static!important}.fh-t{padding-right:0!important}#drawer{display:none}</style></head><body><div class="pdfdoc">${pane.innerHTML}</div></body></html>`);d.close();
+    const d=fr.contentDocument;d.open();d.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=${W},initial-scale=1">${css}<style>html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}body{margin:0;background:#F0F2F5}.pdfdoc{width:${W}px;padding:0}.acts,button{display:none!important}.fh{position:static!important}.fh-t{padding-right:0!important}#drawer{display:none}</style></head><body><div class="pdfdoc">${pane.innerHTML}</div></body></html>`);d.close();
     const root=d.querySelector('.pdfdoc');if(ST.priv)root.querySelectorAll('.pv').forEach(x=>{x.textContent='••••••';x.classList.remove('pv')});
     try{await d.fonts.ready}catch(e){}await new Promise(r=>setTimeout(r,350));
     const sc=2,cv=await html2canvas(root,{scale:sc,backgroundColor:'#F0F2F5',useCORS:true,windowWidth:W,width:W,scrollX:0,scrollY:0,x:0,y:0});
