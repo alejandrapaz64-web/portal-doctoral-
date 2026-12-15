@@ -207,6 +207,9 @@ circle[data-drill]:hover{stroke-width:24}
 .seg button{all:unset;cursor:pointer;padding:8px 12px;font-size:13px;color:var(--tx);border-left:1px solid var(--line)}.seg button:hover{background:var(--az5)}.seg button.on{background:var(--az);color:#fff;font-weight:600}
 .dfq{flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit}
 tr.edrow td{background:#FFFBEF}
+.hm td.dim{opacity:.25}.seg button.on i{box-shadow:0 0 0 1px #fff}.hm th.hl{color:var(--az);font-weight:700;background:var(--az5)}.hm td.hlc{box-shadow:inset 0 0 0 2px var(--az)}
+.nfsel{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;background:#fff;color:var(--tx);min-width:220px;max-width:100%}
+.seg button i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
 
 /* ===== Diseño ejecutivo NEXO ===== */
 :root{--gold:#B8955A;--aqua:#0E7C7B;--verde:#0B6E4F}
@@ -382,7 +385,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div id="view"></div>
   </section>
 
-  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 12-dic-2026 · 10:05 p. m.</span></footer>
+  <footer>Elaborado por la Coordinación Académica — Doctorado en Educación · Universidad de La Sabana<br><span id="fsrc">Fuente: plantilla NEXO 360</span><br><span style="opacity:.6">Versión 14-dic-2026 · 8:30 p. m.</span></footer>
 </div>
 
 <div id="drawer"><div class="pane" id="pane"></div></div>
@@ -635,6 +638,9 @@ function render(full=true){
   $('#view').querySelectorAll('[data-id]').forEach(el=>{if(el.matches('input,select,textarea,button'))return;el.addEventListener('click',()=>ficha(el.dataset.id))});
   $('#view').querySelectorAll('[data-edn]').forEach(td=>td.onclick=()=>{const[p,a]=td.dataset.edn.split('|');ST.nsel={per:p,asig:a};ST.asub='notas';ST.tab='admin';render(false);window.scrollTo({top:0,behavior:'smooth'})});
   $('#view').querySelectorAll('[data-dfk]').forEach(e=>e.onclick=()=>{ST.df[e.dataset.dfk]=e.dataset.v;render(false)});
+  $('#view').querySelectorAll('[data-nfq]').forEach(e=>e.onclick=()=>{ST.nf.q=e.dataset.nfq;render(false)});
+  const nfa=$('#nfA');if(nfa)nfa.onchange=()=>{ST.nf.a=nfa.value;render(false)};
+  const nfc=$('#nfClr');if(nfc)nfc.onclick=()=>{ST.nf={a:'',q:''};render(false)};
   const dcl=$('#dfClr');if(dcl)dcl.onclick=()=>{ST.df={rol:'',vin:'',pais:'',est:'',q:''};render(false)};
   $('#view').querySelectorAll('[data-dedit]').forEach(e=>e.onclick=()=>{ST.dEdit=e.dataset.dedit;render(false);const c=$('#deC');if(c)c.focus()});
   const dcn=$('#deCancel');if(dcn)dcn.onclick=()=>{ST.dEdit=null;render(false)};
@@ -720,20 +726,28 @@ estudiantes(L){
   </tbody></table></div></div>`;
 },
 notas(L){
-  const P=ST.plan,S=[...L].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  const P=ST.plan,S=[...L].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));const SA=[...S];
   const cls=c=>{if(!c)return['q0','—'];if(c.n==null)return norm(c.raw)==='ed'?['qe','ED']:['q0',esc(c.raw)];const n=c.n;if(n<ST.min)return['qx',fmt1(n)];return[n>=4.8?'q5':n>=4.5?'q4':n>=4.2?'q3':n>=4?'q2':'q1',fmt1(n)]};
+  const NF=ST.nf||(ST.nf={a:'',q:''});const S0=S.length;
+  const kOf=(s,a)=>cls(s.best[a])[0];const okC=(s,a)=>(!NF.a||a===NF.a)&&(!NF.q||kOf(s,a)===NF.q);
+  const nfOn=!!(NF.a||NF.q);
+  if(nfOn){const keep=S.filter(s=>NF.a?(NF.q?kOf(s,NF.a)===NF.q:!!s.best[NF.a]):P.some(p=>kOf(s,p.a)===NF.q));S.length=0;S.push(...keep)}
+  const QS=[['','Todas'],['q5','4,8–5,0'],['q4','4,5–4,7'],['q3','4,2–4,4'],['q2','4,0–4,1'],['q1','3,5–3,9'],['qx','Bajo el mínimo'],['qe','ED'],['q0','Sin registro']];
   const avgA=P.map(p=>{const v=S.map(s=>s.best[p.a]).filter(c=>c&&c.n!=null&&c.n>0).map(c=>c.n);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null});
   const cov=P.map(p=>S.filter(s=>s.best[p.a]&&s.best[p.a].n!=null&&s.best[p.a].n>=ST.min).length);
-  const lost=S.filter(s=>s.perdidas.length||s.ed.length);
+  const lost=SA.filter(s=>s.perdidas.length||s.ed.length);
   return `<div class="grid g4" style="margin-bottom:14px">
-   <div class="kpi"><div class="l">Registros de notas</div><div class="v">${S.reduce((a,s)=>a+s.notas.length,0)}</div><div class="s">${S.length} estudiantes</div></div>
-   <div class="kpi"><div class="l">Promedio general</div><div class="v">${fmt1((()=>{const v=S.filter(s=>s.prom!=null);return v.length?v.reduce((a,s)=>a+s.prom,0)/v.length:null})())}</div><div class="s">Nota mínima aprobatoria ${String(ST.min).replace('.',',')}</div></div>
-   <div class="kpi bad" ${dk('Notas bajo el mínimo',[{l:'Estudiantes',s:S.filter(s=>s.perdidas.length)}],{col:{h:'Asignaturas',f:s=>s.perdidas.map(a=>`${esc(a)} (${fmt1(s.best[a].n)})`).join('<br>')}})}><div class="l">Notas bajo el mínimo</div><div class="v">${S.reduce((a,s)=>a+s.perdidas.length,0)}</div><div class="s">${S.filter(s=>s.perdidas.length).length} estudiantes</div></div>
-   <div class="kpi" ${dk('Asignaturas en desarrollo (ED)',[{l:'Estudiantes',s:S.filter(s=>s.ed.length)}],{col:{h:'Asignaturas en curso',f:s=>s.ed.map(esc).join('<br>')}})}><div class="l">En desarrollo (ED)</div><div class="v">${S.reduce((a,s)=>a+s.ed.length,0)}</div><div class="s">${S.filter(s=>s.ed.length).length} estudiantes</div></div>
+   <div class="kpi"><div class="l">Registros de notas</div><div class="v">${SA.reduce((a,s)=>a+s.notas.length,0)}</div><div class="s">${SA.length} estudiantes</div></div>
+   <div class="kpi"><div class="l">Promedio general</div><div class="v">${fmt1((()=>{const v=SA.filter(s=>s.prom!=null);return v.length?v.reduce((a,s)=>a+s.prom,0)/v.length:null})())}</div><div class="s">Nota mínima aprobatoria ${String(ST.min).replace('.',',')}</div></div>
+   <div class="kpi bad" ${dk('Notas bajo el mínimo',[{l:'Estudiantes',s:SA.filter(s=>s.perdidas.length)}],{col:{h:'Asignaturas',f:s=>s.perdidas.map(a=>`${esc(a)} (${fmt1(s.best[a].n)})`).join('<br>')}})}><div class="l">Notas bajo el mínimo</div><div class="v">${SA.reduce((a,s)=>a+s.perdidas.length,0)}</div><div class="s">${SA.filter(s=>s.perdidas.length).length} estudiantes</div></div>
+   <div class="kpi" ${dk('Asignaturas en desarrollo (ED)',[{l:'Estudiantes',s:SA.filter(s=>s.ed.length)}],{col:{h:'Asignaturas en curso',f:s=>s.ed.map(esc).join('<br>')}})}><div class="l">En desarrollo (ED)</div><div class="v">${SA.reduce((a,s)=>a+s.ed.length,0)}</div><div class="s">${SA.filter(s=>s.ed.length).length} estudiantes</div></div>
   </div>
-  <div class="card"><h3>Mapa de calificaciones <small>mejor nota por asignatura · clic en el nombre para ver la ficha${ST.admin?' · clic en una nota para editarla':''}</small></h3>
-   <div class="tbl" style="max-height:620px"><table class="hm"><thead><tr><th class="n0">Estudiante</th>${P.map(p=>`<th class="v" ${drillAsig(p.a,S)} title="${esc(p.a)} · ${p.y} · ${p.cr} créditos · clic para ver detalle" style="cursor:pointer">${esc(SHORT[p.a]||p.a)}</th>`).join('')}<th class="v">Avance</th></tr></thead><tbody>
-   ${S.map(s=>`<tr><td class="n" data-id="${esc(s.id)}" title="${esc(s.nombre)}">${esc(s.nombre)}</td>${P.map(p=>{const c=s.best[p.a];const[k,t]=cls(c);return `<td class="${k}${ST.admin?' edn':''}" ${ST.admin?`data-edn="${esc((c&&c.per)||periodoActual())}|${esc(p.a)}"`:''} data-tip="<b>${esc(s.nombre)}</b><br>${esc(p.a)}<br>${c?(c.n!=null?'Nota '+fmt1(c.n):(norm(c.raw)==='ed'?'En desarrollo (ED)':esc(c.raw)))+' · '+esc(c.per):'Sin registro'}">${t}</td>`}).join('')}<td class="${s.avance>=1?'q5':'q1'}">${Math.round(s.avance*100)}%</td></tr>`).join('')}
+  <div class="card"><h3>Mapa de calificaciones <small>mejor nota por asignatura · clic en el nombre para ver la ficha${ST.admin?' · clic en una nota para editarla':''}${nfOn?` · <b>${S.length} de ${S0} estudiantes</b>`:''}</small>${nfOn?'<span style="float:right"><button class="btn sec" style="padding:6px 12px" id="nfClr">Limpiar filtros</button></span>':''}</h3>
+   <div class="dfbar"><select class="nfsel" id="nfA"><option value="">Todas las asignaturas</option>${P.map(p=>`<option value="${esc(p.a)}" ${NF.a===p.a?'selected':''}>${esc(p.a)}</option>`).join('')}</select>
+    <div class="seg"><span class="sl">Calificación</span>${QS.map(([v,l])=>`<button class="${NF.q===v?'on':''}" data-nfq="${v}">${v?`<i class="${v}" ${v==='q0'?'style="border:1px solid #ccc"':''}></i>`:''}${l}</button>`).join('')}</div></div>
+   ${nfOn&&!S.length?'<p class="small muted" style="margin:6px 0 10px">Ningún estudiante coincide con esta combinación. Prueba otra calificación o pulsa «Limpiar filtros».</p>':''}
+   <div class="tbl" style="max-height:620px"><table class="hm"><thead><tr><th class="n0">Estudiante</th>${P.map(p=>`<th class="v${NF.a===p.a?' hl':''}" ${drillAsig(p.a,S)} title="${esc(p.a)} · ${p.y} · ${p.cr} créditos · clic para ver detalle" style="cursor:pointer">${esc(SHORT[p.a]||p.a)}</th>`).join('')}<th class="v">Avance</th></tr></thead><tbody>
+   ${S.map(s=>`<tr><td class="n" data-id="${esc(s.id)}" title="${esc(s.nombre)}">${esc(s.nombre)}</td>${P.map(p=>{const c=s.best[p.a];const[k,t]=cls(c);return `<td class="${k}${ST.admin?' edn':''}${nfOn?(okC(s,p.a)?(NF.a&&!NF.q?' hlc':''):' dim'):''}" ${ST.admin?`data-edn="${esc((c&&c.per)||periodoActual())}|${esc(p.a)}"`:''} data-tip="<b>${esc(s.nombre)}</b><br>${esc(p.a)}<br>${c?(c.n!=null?'Nota '+fmt1(c.n):(norm(c.raw)==='ed'?'En desarrollo (ED)':esc(c.raw)))+' · '+esc(c.per):'Sin registro'}">${t}</td>`}).join('')}<td class="${s.avance>=1?'q5':'q1'}">${Math.round(s.avance*100)}%</td></tr>`).join('')}
    <tr><td class="n"><b>Promedio</b></td>${avgA.map(v=>`<td style="background:#fff;font-weight:700">${fmt1(v)}</td>`).join('')}<td></td></tr>
    <tr><td class="n"><b>Aprobaron</b></td>${cov.map(v=>`<td style="background:#fff" class="small">${v}</td>`).join('')}<td></td></tr>
    </tbody></table></div>
